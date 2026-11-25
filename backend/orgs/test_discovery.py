@@ -239,3 +239,36 @@ def test_people_below_the_ladder_gate_are_not_listed_or_counted(api, viewer):
     res = api.get("/api/discovery/people/")
     assert [item["name"] for item in res.data["items"]] == ["Ada Lovelace"]
     assert res.data["city_summary"]["count"] == 1
+
+
+@pytest.mark.django_db
+def test_discover_always_returns_connection_suggestions(api, viewer):
+    """Empty or misspelled search still gets three–four people to connect with."""
+    from connections.models import Connection, ConnectionRequest
+
+    unlock(viewer, full_name="Viewer", headline="Builder")
+    names = []
+    for i in range(5):
+        person = _person(f"p{i}", f"Person {i}")
+        names.append(person.full_name)
+
+    connected = User.objects.get(username="p0")
+    first, second = sorted([viewer, connected], key=lambda u: u.id)
+    Connection.objects.create(user_one=first, user_two=second)
+
+    pending = User.objects.get(username="p1")
+    ConnectionRequest.objects.create(
+        requester=viewer, recipient=pending, status=ConnectionRequest.Status.PENDING
+    )
+
+    api.force_authenticate(viewer)
+    empty = api.get("/api/discovery/people/?q=zzzz-no-match")
+    assert empty.status_code == 200
+    assert empty.data["items"] == []
+    suggestions = empty.data["suggestions"]
+    assert 3 <= len(suggestions) <= 4
+    suggested_ids = {row["id"] for row in suggestions}
+    assert connected.id not in suggested_ids
+    assert pending.id not in suggested_ids
+    assert viewer.id not in suggested_ids
+    assert all(row["connection_status"] == "none" for row in suggestions)

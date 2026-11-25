@@ -8,6 +8,7 @@ import type { OrgSummary } from "@/lib/types";
 
 import { DiscoveryList } from "./DiscoveryList";
 import { PeopleDiscoveryList } from "./PeopleDiscoveryList";
+import { SuggestedConnections, type SuggestedPerson } from "./SuggestedConnections";
 
 type PersonSummary = {
   id: number;
@@ -24,6 +25,7 @@ type CitySummary = { city: string; city_key: string; count: number } | null;
 
 type PeopleResponse = {
   items: PersonSummary[];
+  suggestions?: SuggestedPerson[];
   next_offset: number | null;
   city_summary?: CitySummary;
   /** The viewer's own side of the ladder's gate (rungs 1–4). */
@@ -104,6 +106,13 @@ export default async function DiscoveryPage({
 
       {tab === "people" && peopleResults.viewer && !peopleResults.viewer.unlocked && (
         <NotListedYet stepsLeft={peopleResults.viewer.steps_left} />
+      )}
+
+      {tab === "people" && (
+        <SuggestedConnections
+          people={peopleResults.suggestions ?? []}
+          canRequest={Boolean(peopleResults.viewer?.unlocked)}
+        />
       )}
 
       {tab === "people" ? (

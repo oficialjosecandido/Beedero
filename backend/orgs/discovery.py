@@ -210,6 +210,41 @@ def _people_base_qs(viewer):
     return qs
 
 
+SUGGESTED_PEOPLE_LIMIT = 4
+
+
+def suggested_people(viewer, *, limit: int = SUGGESTED_PEOPLE_LIMIT):
+    """A short, always-on list of people worth connecting with in Discover.
+
+    Independent of the search filters — when a query returns nothing, the
+    page still has faces on it. Excludes the viewer, existing connections and
+    anyone with a pending request either way.
+    """
+    from accounts.ladder import discoverable
+    from accounts.models import InvestorProfile
+    from connections.models import ConnectionRequest
+    from connections.services import connected_user_ids
+
+    if viewer is None or not viewer.is_authenticated:
+        return []
+
+    exclude_ids = set(connected_user_ids(viewer))
+    exclude_ids.add(viewer.id)
+    pending = ConnectionRequest.objects.filter(
+        Q(requester=viewer) | Q(recipient=viewer),
+        status=ConnectionRequest.Status.PENDING,
+    ).values_list("requester_id", "recipient_id")
+    for requester_id, recipient_id in pending:
+        exclude_ids.add(recipient_id if requester_id == viewer.id else requester_id)
+
+    return list(
+        discoverable(InvestorProfile.objects.all())
+        .exclude(user_id__in=exclude_ids)
+        .select_related("user")
+        .order_by("-is_verified", "full_name")[: max(1, min(limit, SUGGESTED_PEOPLE_LIMIT))]
+    )
+
+
 def discover_people(viewer, params: dict):
     from accounts.cities import normalize_city
     from accounts.completeness import profile_completeness

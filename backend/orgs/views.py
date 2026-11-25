@@ -48,6 +48,7 @@ from .discovery import (
     discover_active_this_week,
     discover_people,
     people_in_viewer_city,
+    suggested_people,
     visible_city_ids,
 )
 from advisory.discovery import find_advisors
@@ -1483,22 +1484,33 @@ class DiscoverPeopleView(APIView):
         # they're still findable by name — but their city doesn't ride along.
         city_visible = visible_city_ids(request.user, page)
 
+        def _person_card(profile, *, show_city: bool):
+            return {
+                "id": profile.user_id,
+                "name": profile.full_name,
+                "headline": profile.headline,
+                "handle": profile.handle,
+                "is_verified": profile.is_verified,
+                "city": profile.city if show_city else "",
+                "profile_picture": profile.profile_picture.url if profile.profile_picture else None,
+                "connection_status": connections_services.connection_status(
+                    request.user, profile.user
+                ),
+            }
+
+        # Always-on connection suggestions — independent of q=/city= so an
+        # empty search still leaves people to connect with on the page.
+        suggestions = suggested_people(request.user)
+        suggestion_city_visible = visible_city_ids(request.user, suggestions)
+
         return Response(
             {
                 "items": [
-                    {
-                        "id": profile.user_id,
-                        "name": profile.full_name,
-                        "headline": profile.headline,
-                        "handle": profile.handle,
-                        "is_verified": profile.is_verified,
-                        "city": profile.city if profile.pk in city_visible else "",
-                        "profile_picture": profile.profile_picture.url if profile.profile_picture else None,
-                        "connection_status": connections_services.connection_status(
-                            request.user, profile.user
-                        ),
-                    }
-                    for profile in page
+                    _person_card(profile, show_city=profile.pk in city_visible) for profile in page
+                ],
+                "suggestions": [
+                    _person_card(profile, show_city=profile.pk in suggestion_city_visible)
+                    for profile in suggestions
                 ],
                 "next_offset": offset + limit if has_more else None,
                 "city_summary": people_in_viewer_city(request.user),
