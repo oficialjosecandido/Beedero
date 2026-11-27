@@ -22,12 +22,9 @@ import {
 
 type Tab = "deck" | "matches" | "card";
 
-/** "Your card" rather than the design's "My opportunities": a person has one
- *  builder card here, not a list of postings. */
-const TABS: { key: Tab; label: string }[] = [
+const BASE_TABS: { key: Tab; label: string }[] = [
   { key: "deck", label: "Discover" },
   { key: "matches", label: "Matches" },
-  { key: "card", label: "Your card" },
 ];
 
 export function CofounderTabs({
@@ -47,16 +44,21 @@ export function CofounderTabs({
   matches: CofounderMatch[];
   status: CofounderStatus | null;
 }) {
+  // One opportunity per person (BuilderProfile is OneToOne). The tab only
+  // appears after they've created it — until then, Create opens the form.
+  const hasOpportunity = Boolean(profile?.is_complete);
+  const tabs = hasOpportunity
+    ? [...BASE_TABS, { key: "card" as const, label: "Your card" }]
+    : BASE_TABS;
+
   const [tab, setTab] = useState<Tab>(initialTab);
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [filters, setFilters] = useState<DeckFilters>(EMPTY_DECK_FILTERS);
 
-  // The header's link to the builder card navigates rather than clicking a
-  // tab, and this component stays mounted across that navigation — so follow
-  // the prop when it changes, the way React documents adjusting state on a
-  // prop change (during render, not in an effect). Clicking a tab only calls
-  // `replaceState`, which doesn't re-render the server component, so the two
-  // never fight over the same value.
+  // The header's Create / Edit link navigates rather than clicking a tab, and
+  // this component stays mounted across that navigation — so follow the prop
+  // when it changes (during render, not in an effect). Clicking a tab only
+  // calls `replaceState`, which doesn't re-render the server component.
   const [lastFromUrl, setLastFromUrl] = useState(initialTab);
   if (initialTab !== lastFromUrl) {
     setLastFromUrl(initialTab);
@@ -90,7 +92,7 @@ export function CofounderTabs({
 
       <div className="mt-5 flex flex-wrap items-center justify-between border-b border-white/15">
         <div role="tablist" aria-label="Co-founder sections" className="flex flex-wrap">
-          {TABS.map((item) => (
+          {tabs.map((item) => (
             <button
               key={item.key}
               type="button"
@@ -177,12 +179,14 @@ export function CofounderTabs({
           />
         )}
         {tab === "matches" && <MatchesList matches={matches} />}
-        {tab === "card" && <BuilderProfileForm profile={profile} status={status} />}
+        {tab === "card" && (
+          <BuilderProfileForm profile={profile} status={status} isCreate={!hasOpportunity} />
+        )}
       </div>
 
       <p className="mt-7 border-t border-white/10 pt-4 text-xs leading-5 text-slate-300">
-        Your card is only shown to people who are also looking, and turning it off takes you out of
-        every deck immediately. Matches and their conversations live in Messages.
+        Each person has one co-founder opportunity. It is only shown to people who are also looking,
+        and turning it off takes you out of every deck immediately. Matches live in Messages.
       </p>
     </>
   );

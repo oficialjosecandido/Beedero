@@ -101,13 +101,18 @@ def test_send_request_converts_db_race_to_clean_validation_error(alice, bob):
 
 @pytest.mark.django_db
 def test_send_request_enforces_daily_rate_limit(alice):
-    # A freshly unlocked profile gets 5 a day (connections/services.py).
-    for i in range(5):
+    from rest_framework.exceptions import Throttled
+
+    from .services import daily_request_limit
+
+    limit = daily_request_limit(alice)
+    for i in range(limit):
         target = User.objects.create_user(username=f"t{i}", email=f"t{i}@example.com", password="x")
         send_request(alice, target)
     extra = User.objects.create_user(username="extra", email="extra@example.com", password="x")
-    with pytest.raises(Exception):
+    with pytest.raises(Throttled) as raised:
         send_request(alice, extra)
+    assert f"{limit} connection requests today" in str(raised.value.detail)
 
 
 @pytest.mark.django_db

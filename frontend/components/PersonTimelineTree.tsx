@@ -117,13 +117,15 @@ export function PersonTimelineTree({ bands }: { bands: TimelineBand[] }) {
         title: band.title || band.role || band.org_name,
         subtitle: band.title || band.role ? band.org_name : "",
         range: ongoing ? `${startYear} — present` : `${startYear} — ${endYear}`,
+        // Category already says "Self-declared" — status is only the extra
+        // fact (verified how / still ongoing), never a second copy of that.
         status: band.verified
           ? band.verified_via === "registry"
             ? "Verified by registry"
             : "Verified by organisation"
           : ongoing
-            ? "Self-declared · ongoing"
-            : "Self-declared",
+            ? "Ongoing"
+            : "",
         ongoing,
         verified: band.verified,
         milestones: band.milestones.length,
@@ -230,13 +232,15 @@ export function PersonTimelineTree({ bands }: { bands: TimelineBand[] }) {
                       {tone.label}
                       {branch.verified && <span className="ml-1 text-emerald-400">✓</span>}
                     </p>
-                    <span
-                      className={`text-[9px] font-black uppercase tracking-[0.1em] ${
-                        branch.ongoing ? tone.accent : "text-white/40"
-                      }`}
-                    >
-                      {branch.status}
-                    </span>
+                    {branch.status && (
+                      <span
+                        className={`text-[9px] font-black uppercase tracking-[0.1em] ${
+                          branch.ongoing ? tone.accent : "text-white/40"
+                        }`}
+                      >
+                        {branch.status}
+                      </span>
+                    )}
                   </div>
                   <h3 className="mt-2 text-xs font-bold leading-5 text-white">{branch.title}</h3>
                   {branch.subtitle && (

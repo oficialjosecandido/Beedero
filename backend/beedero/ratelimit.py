@@ -8,7 +8,13 @@ from django.core.cache import cache
 from rest_framework.exceptions import Throttled
 
 
-def enforce_rate_limit(key: str, limit: int, window_seconds: int) -> None:
+def enforce_rate_limit(
+    key: str,
+    limit: int,
+    window_seconds: int,
+    *,
+    detail: str | None = None,
+) -> None:
     """Raises Throttled once more than `limit` calls happen for `key` within
     `window_seconds`.
 
@@ -51,4 +57,4 @@ def enforce_rate_limit(key: str, limit: int, window_seconds: int) -> None:
             cache.touch(cache_key, ttl)
 
     if count > limit:
-        raise Throttled(detail="Too many requests. Please try again later.")
+        raise Throttled(detail=detail or "Too many requests. Please try again later.")

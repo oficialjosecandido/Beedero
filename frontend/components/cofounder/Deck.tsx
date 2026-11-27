@@ -61,7 +61,7 @@ export function Deck({
           builder card is separate from your public profile.
         </p>
         <button type="button" onClick={onOpenCard} className={`${cfButtonPrimary} mt-5`}>
-          Set up your builder card
+          Create your co-founder opportunity
         </button>
       </div>
     );
@@ -142,7 +142,7 @@ export function Deck({
                 you bring. Widen what you&apos;re looking for, or come back tomorrow.
               </p>
               <button type="button" onClick={onOpenCard} className={`${cfButton} mt-5`}>
-                Edit your card
+                Edit your opportunity
               </button>
             </>
           ) : (

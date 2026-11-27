@@ -1,6 +1,6 @@
 import { AppColumnHeader } from "@/components/AppColumnHeader";
 import { AppRightColumn } from "@/components/AppRightColumn";
-import { ProfileColumn } from "@/components/ProfileColumn";
+import type { RecentOrgUpdateItem } from "@/components/RecentOrgUpdatesPanel";
 import { loadAppShellData } from "@/lib/app-shell-data";
 
 export async function AppShellLayout({
@@ -16,22 +16,18 @@ export async function AppShellLayout({
    *  drops the right rail on those rather than squeezing them. */
   showRightColumn?: boolean;
 }) {
-  const { me, orgs, events, stats, orgNews, network } = await loadAppShellData();
+  const orgNews: RecentOrgUpdateItem[] = showRightColumn
+    ? (await loadAppShellData()).orgNews
+    : [];
 
   return (
     <main className="flex flex-1 justify-center px-4 py-4 lg:px-6 lg:py-8">
       <div
         className={`grid w-full max-w-7xl gap-4 lg:gap-6 ${
-          showRightColumn
-            ? "lg:grid-cols-[240px_minmax(0,1fr)_320px]"
-            : "lg:grid-cols-[240px_minmax(0,1fr)]"
+          showRightColumn ? "lg:grid-cols-[minmax(0,1fr)_320px]" : ""
         }`}
       >
-        <div className="order-1 lg:order-none">
-          <ProfileColumn me={me} orgs={orgs} events={events} stats={stats} network={network} />
-        </div>
-
-        <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-none lg:gap-6">
+        <div className="flex min-w-0 flex-col gap-4 lg:gap-6">
           <div className="hidden lg:block">
             <AppColumnHeader label={label} />
           </div>
@@ -39,7 +35,7 @@ export async function AppShellLayout({
         </div>
 
         {showRightColumn && (
-          <div className="order-3 lg:order-none">
+          <div>
             <AppRightColumn updates={orgNews} showMessages={showMessagesInSidebar} />
           </div>
         )}

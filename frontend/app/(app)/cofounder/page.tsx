@@ -39,7 +39,12 @@ export default async function CofounderPage({
     safeFetch(apiFetch<CofounderStatus>("/cofounder/status/"), null),
   ]);
 
-  const initialTab: Tab = profile?.is_active ? parseTab(params.tab) : "card";
+  // "Your card" stays hidden until the opportunity exists; Create still opens
+  // the form via ?tab=card. Default is Discover, not the form.
+  const hasOpportunity = Boolean(profile?.is_complete);
+  const requested = parseTab(params.tab);
+  const initialTab: Tab =
+    requested === "card" || hasOpportunity ? requested : "deck";
 
   return (
     // No right rail: this screen is one column of cards, and the design gives
@@ -55,15 +60,12 @@ export default async function CofounderPage({
               Find a Co-Founder<span className="text-beedero-yellow">.</span>
             </h1>
             <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">
-              Find the person who complements the way you build.
+              Find the person who complements the way you build. One opportunity per person.
             </p>
           </div>
-          {/* The design's "Create co-founder opportunity". There are no
-              opportunity postings here — a person has one builder card — so
-              this goes to that card. */}
           <Link href="/cofounder?tab=card" className={cfButtonPrimary}>
-            <Plus className="size-4 shrink-0" aria-hidden />
-            {profile?.is_active ? "Edit your card" : "Create your builder card"}
+            {!hasOpportunity && <Plus className="size-4 shrink-0" aria-hidden />}
+            {hasOpportunity ? "Edit your opportunity" : "Create your co-founder opportunity"}
           </Link>
         </header>
 

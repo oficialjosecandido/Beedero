@@ -7,6 +7,7 @@ import { PersonTimeline, type TimelineBand } from "@/components/PersonTimeline";
 import { PersonSkillsSection, type AggregatedSkill } from "@/components/PersonSkillsSection";
 import { PersonTimelineTree } from "@/components/PersonTimelineTree";
 import { PostsShowcase } from "@/components/PostsShowcase";
+import { ProfileBackButton } from "@/components/ProfileBackButton";
 import { ApiError, apiFetch, publicFetch } from "@/lib/api";
 import { COUNTRIES } from "@/lib/countries";
 import { formatDate } from "@/lib/format";
@@ -108,6 +109,7 @@ export default async function PublicPersonPage({ params }: { params: Promise<{ h
       <PersonProfileJsonLd person={person} />
       <main className="flex flex-1 justify-center px-4 py-12 lg:px-6 lg:py-16">
         <div className="w-full max-w-2xl">
+          <ProfileBackButton />
           <div className="border border-beedero-yellow/40 bg-app-surface p-6 sm:p-8">
             <header className="flex items-start gap-5">
               {person.profile_picture ? (

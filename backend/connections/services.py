@@ -150,8 +150,15 @@ def send_request(requester, recipient, note="") -> ConnectionRequest:
         raise ValidationError({"recipient_id": "There's already a pending request between you."})
 
     ensure_can_reach_out(requester)
+    limit = daily_request_limit(requester)
     enforce_rate_limit(
-        f"connection-request:{requester.id}", limit=daily_request_limit(requester), window_seconds=86400
+        f"connection-request:{requester.id}",
+        limit=limit,
+        window_seconds=86400,
+        detail=(
+            f"You've already sent {limit} connection requests today. "
+            "Come back tomorrow to send more."
+        ),
     )
 
     # The existence check above is check-then-create, so two concurrent

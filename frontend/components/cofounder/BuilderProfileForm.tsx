@@ -66,12 +66,17 @@ function OptionFieldset({
 export function BuilderProfileForm({
   profile,
   status,
+  isCreate = false,
 }: {
   profile: BuilderProfile | null;
   status: CofounderStatus | null;
+  /** First-time setup — each person gets one opportunity, then edits it. */
+  isCreate?: boolean;
 }) {
   const [error, formAction, pending] = useActionState(updateBuilderProfileAction, null);
-  useActionToast(error, pending, { successMessage: "Builder card saved." });
+  useActionToast(error, pending, {
+    successMessage: isCreate ? "Co-founder opportunity created." : "Opportunity updated.",
+  });
 
   const [isActive, setIsActive] = useState(Boolean(profile?.is_active));
   const [hasIdea, setHasIdea] = useState(Boolean(profile?.has_idea));
@@ -82,10 +87,13 @@ export function BuilderProfileForm({
       className="overflow-hidden rounded-2xl border border-white/15 bg-[#191c23]"
     >
       <div className="border-b border-white/10 bg-beedero-yellow/10 px-6 py-5">
-        <h2 className="text-xl font-black tracking-[-0.02em]">Your builder card</h2>
+        <h2 className="text-xl font-black tracking-[-0.02em]">
+          {isCreate ? "Create your co-founder opportunity" : "Your co-founder opportunity"}
+        </h2>
         <p className="mt-1 max-w-xl text-sm leading-6 text-slate-300">
-          Separate from your public profile, and only shown to other people who are also looking.
-          Your skills and location come from your profile — no need to type them twice.
+          {isCreate
+            ? "You can create one opportunity. Separate from your public profile, and only shown to people who are also looking."
+            : "You already have your one opportunity — edit it any time. Turning it off takes you out of every deck immediately."}
         </p>
       </div>
 
@@ -218,7 +226,11 @@ export function BuilderProfileForm({
           disabled={pending}
           className={`${cfButtonPrimary} w-full sm:w-auto sm:min-w-[10rem]`}
         >
-          {pending ? "Saving..." : "Save builder card"}
+          {pending
+            ? "Saving..."
+            : isCreate
+              ? "Create opportunity"
+              : "Save opportunity"}
         </button>
       </div>
     </form>
