@@ -228,17 +228,41 @@ def test_metric_filter_only_resolves_up_to_candidate_cap(db, viewer):
 
 
 @pytest.mark.django_db
-def test_people_below_the_ladder_gate_are_not_listed_or_counted(api, viewer):
-    """Rungs 1–4 (accounts/ladder.py) decide who appears in Discover."""
+def test_people_without_a_public_handle_are_not_listed_or_counted(api, viewer):
+    """Discover needs a name + handle; Connect still uses the full ladder."""
+    from django.utils import timezone
+
     InvestorProfile.objects.create(user=viewer, full_name="Viewer", city="Lisboa")
     _person("ada", "Ada Lovelace", city="Lisboa")
     half = User.objects.create_user(username="half", email="half@example.com", password="x")
+    half.email_verified_at = timezone.now()
+    half.save(update_fields=["email_verified_at"])
+    # Verified email and a name, but no handle → still not a Discover card.
     InvestorProfile.objects.create(user=half, full_name="Half Done", headline="Builder", city="Lisboa")
     api.force_authenticate(viewer)
 
     res = api.get("/api/discovery/people/")
     assert [item["name"] for item in res.data["items"]] == ["Ada Lovelace"]
     assert res.data["city_summary"]["count"] == 1
+
+
+@pytest.mark.django_db
+def test_identity_only_profiles_appear_in_discover(api, viewer):
+    """Photo / bio / skills are not required just to show up."""
+    from django.utils import timezone
+
+    unlock(viewer, full_name="Viewer")
+    early = User.objects.create_user(username="early", email="early@example.com", password="x")
+    early.email_verified_at = timezone.now()
+    early.save(update_fields=["email_verified_at"])
+    InvestorProfile.objects.create(
+        user=early, full_name="Early Bird", handle="earlybird", city="Porto"
+    )
+    api.force_authenticate(viewer)
+
+    res = api.get("/api/discovery/people/")
+    assert [item["name"] for item in res.data["items"]] == ["Early Bird"]
+    assert any(row["name"] == "Early Bird" for row in res.data["suggestions"])
 
 
 @pytest.mark.django_db

@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { useActionState, useState, type ReactNode } from "react";
 
+import { COUNTRIES } from "@/lib/countries";
 import { useActionToast } from "@/lib/use-action-toast";
 import type { OnboardingState } from "@/lib/types";
 
@@ -40,14 +41,10 @@ const inputClass =
   "h-full min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-black outline-none placeholder:text-black/25 read-only:text-black/45";
 
 /**
- * The only onboarding screen — name, handle, city, optional headline.
+ * The only onboarding screen — name, handle, city, country, optional headline.
  *
- * The handle is shown as the address it will become (`beedero.com/p/<handle>`)
- * rather than as a bare field. Once onboarding is done it is locked
- * (accounts/onboarding.py), so this is the one screen that offers it.
- *
- * There is no email field, unlike the Figma: by the time anyone reaches this
- * screen they have already signed in with a confirmed address.
+ * The handle is shown as the address it will become (`beedero.com/p/<handle>`).
+ * Once onboarding is done it is locked (accounts/onboarding.py).
  */
 export function IdentityForm({ state }: { state: OnboardingState }) {
   const [error, action, pending] = useActionState(saveIdentityAction, null);
@@ -112,8 +109,7 @@ export function IdentityForm({ state }: { state: OnboardingState }) {
 
         <Field
           label="Your city"
-          // §6.1: "Declarada no onboarding, nunca deduzida do IP." Saying so is
-          // also the honest answer to "why are you asking me this?".
+          // §6.1: "Declarada no onboarding, nunca deduzida do IP."
           helper="Used for local filters and discovery. We never guess it from your connection."
         >
           <input
@@ -125,6 +121,24 @@ export function IdentityForm({ state }: { state: OnboardingState }) {
             autoComplete="address-level2"
             className={inputClass}
           />
+        </Field>
+
+        <Field label="Your country" helper="Shown on your public profile and needed to post.">
+          <select
+            name="country"
+            required
+            defaultValue={state.country ?? ""}
+            className={`${inputClass} cursor-pointer`}
+          >
+            <option value="" disabled>
+              Select a country
+            </option>
+            {COUNTRIES.map(([code, label]) => (
+              <option key={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
         </Field>
 
         <Field

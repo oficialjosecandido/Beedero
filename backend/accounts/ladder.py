@@ -3,28 +3,26 @@
 Three bands, each rung naming who vouches for it:
 
   1–4  You            — things a person can do alone, in minutes. All four
-                        together are 50% and unlock Discover + sending
-                        connection requests (`is_unlocked`).
+                        together are 50% (`is_unlocked`) and raise the daily
+                        connection-request cap. Discover listing and Connect
+                        itself are open earlier: a name + handle is enough to
+                        appear, and any signed-in profile may send requests.
   5–7  Someone else   — another member, an organisation / registry / startup /
                         issuing body, and Beedero.
   8    Your record    — seven days in a row with a post.
 
-Why the gate sits exactly on the four "You" rungs: anything that needs another
-person (a connection, a confirmation) cannot be a condition for being found or
-for asking — that would lock newcomers out for good. And why the gate is "rungs
-1–4 done" rather than "any four rungs": an empty profile that happens to have a
-connection and a posting streak must still not show up in Discover.
+Connect and Discover stay open early so a young network is not an empty room;
+the four "You" rungs still matter for limits and for the profile strength UI.
 
 A rung, once climbed, stays climbed only while its fact is true: deleting the
-photo reopens rung 3 and takes the person out of Discover again. Rung 8 is the
-exception by design — "a week on the record" is something that happened, so it
-counts the longest run ever; keeping it up is the cadence card's job
+photo reopens rung 3 and closes Connect again. Rung 8 is the exception by
+design — "a week on the record" is something that happened, so it counts the
+longest run ever; keeping it up is the cadence card's job
 (accounts/cadence.py, which owns the Lisbon-day rule this rung reads).
 
-`is_unlocked()` (one profile) and `with_unlock()` (a queryset) encode the same
-rule twice — Python for a single check, SQL so Discover never loads profiles it
-then throws away. test_ladder.py holds them together. Listings go through
-`discoverable()`, which is the gate plus "not an internal account".
+`is_unlocked()` / `with_unlock()` track the 50% ladder milestone (Python + SQL).
+`discoverable()` is who may appear in Discover / suggestions: verified email,
+a name, a handle, and not an internal account.
 """
 
 import math
@@ -104,7 +102,7 @@ def _record_started(profile) -> bool:
 
 
 def is_unlocked(profile) -> bool:
-    """Rungs 1–4 done: may appear in Discover and send connection requests."""
+    """Rungs 1–4 done — ladder milestone (raises daily Connect caps)."""
     if profile is None:
         return False
     return (
@@ -193,20 +191,23 @@ def with_unlock(queryset):
 
 
 def discoverable(queryset):
-    """InvestorProfile queryset → the profiles a listing may show to other
-    people: past the gate, and not an internal account.
+    """InvestorProfile queryset → who Discover / suggestions may show.
 
-    Internal accounts are the team's own logins and the fixtures (the
-    `lighthouse-demo` person, for instance), already excluded from the product
-    metrics by the same flag (accounts/models.py). They keep everything else:
-    their public page, their connections, their posts. What they must not do is
-    pad a list of people a member is asked to connect with.
+    Softer than the Connect gate (`with_unlock`): a verified member with a
+    name and a public handle is enough to appear. Photo, bio, skills and a
+    first role still gate sending connection requests.
 
-    Listings use this; the gate on its own (`with_unlock`) stays the answer to
-    "may this person be found and ask to connect", which an internal account
-    may do like anyone else.
+    Internal accounts (team logins, fixtures like `lighthouse-demo`) stay out
+    of listings so they do not pad "people to connect with".
     """
-    return with_unlock(queryset).filter(user__is_internal=False)
+    return queryset.filter(
+        Q(user__email_verified_at__isnull=False)
+        & Q(user__is_active=True)
+        & Q(user__is_internal=False)
+        & ~Q(full_name="")
+        & Q(handle__isnull=False)
+        & ~Q(handle="")
+    )
 
 
 # --------------------------------------------------------------- rungs 5–8

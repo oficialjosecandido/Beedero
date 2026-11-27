@@ -43,9 +43,9 @@ def reputation_tier(user) -> str:
 
 
 # Requests per day by how far up the ladder the sender is (accounts/ladder.py).
-# Below the gate (rungs 1–4) there are none: an unfinished profile can be
-# found by its link and can accept requests, but cannot reach out.
+# Anyone with a profile can reach out; higher rungs raise the daily cap.
 LADDER_REQUEST_LIMITS = {
+    "base": 5,
     "unlocked": 5,
     "first_connection": 10,
     "confirmed": 20,
@@ -58,34 +58,26 @@ def daily_request_limit(user) -> int:
 
     profile = getattr(user, "investorprofile", None)
     if profile is None:
-        return 0
+        return LADDER_REQUEST_LIMITS["base"]
     ladder = verification_ladder(profile)
-    if not ladder["unlocked"]:
-        return 0
     done = {rung["key"] for rung in ladder["rungs"] if rung["done"]}
     for key in ("beedero_verified", "confirmed", "first_connection"):
         if key in done:
             return LADDER_REQUEST_LIMITS[key]
-    return LADDER_REQUEST_LIMITS["unlocked"]
+    return LADDER_REQUEST_LIMITS["base"]
 
 
 class ProfileLocked(PermissionDenied):
-    """Sending needs rungs 1–4. The frontend reads `code` and opens the
-    "finish these steps" sheet instead of showing a bare error."""
+    """Kept for older clients that still handle `code: profile_locked`.
+    Connect no longer depends on the ladder gate."""
 
     default_code = "profile_locked"
 
 
 def ensure_can_reach_out(user) -> None:
-    from accounts.ladder import is_unlocked
-
-    if not is_unlocked(getattr(user, "investorprofile", None)):
-        raise ProfileLocked(
-            {
-                "detail": "Finish the first four steps of your profile to send connection requests.",
-                "code": "profile_locked",
-            }
-        )
+    """Connect is open for any signed-in member — ladder progress only
+    raises the daily request cap, it does not block sending."""
+    return
 
 
 # Numeric form of reputation_tier() — lower is more credible. Shared so

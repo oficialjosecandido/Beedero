@@ -63,8 +63,6 @@ def _profile(user) -> InvestorProfile:
 
 def state(user) -> dict:
     """Everything the onboarding screens need, in one request."""
-    from .ladder import gate_state  # accounts.models imports this module
-
     profile = _profile(user)
     intents = clean_intents(profile.intents)
     return {
@@ -78,14 +76,14 @@ def state(user) -> dict:
         "handle_locked": profile.onboarding_completed_at is not None,
         "handle_suggestion": _handle_suggestion(profile),
         "city": profile.city,
+        "country": profile.country,
         "headline": profile.headline,
         # Step 2 — private, and only ever sent back to the person themselves.
         "intents": intents,
         "primary_intent": primary_intent(intents),
-        # Rungs 1–4 of the ladder (accounts/ladder.py). The last screen sends
-        # people who are still short of the gate to their profile instead of
-        # the feed: nothing in Discover would work for them yet.
-        "can_connect": gate_state(user)["unlocked"],
+        # Connect is open for any signed-in profile; ladder progress only
+        # raises daily request caps (connections/services.py).
+        "can_connect": True,
     }
 
 
@@ -122,8 +120,16 @@ def clean_handle(value: str, *, profile) -> str:
 
 
 @transaction.atomic
-def save_identity(user, *, full_name: str = "", handle: str = "", city: str = "", headline: str = "") -> dict:
-    """Step 1. Name and city are required; the headline and handle are not."""
+def save_identity(
+    user,
+    *,
+    full_name: str = "",
+    handle: str = "",
+    city: str = "",
+    country: str = "",
+    headline: str = "",
+) -> dict:
+    """Identity step. Name, city and country are required; handle is suggested."""
     profile = _profile(user)
 
     name = (full_name or "").strip()[:MAX_NAME]
@@ -141,14 +147,20 @@ def save_identity(user, *, full_name: str = "", handle: str = "", city: str = ""
         # quietly filled in, and asking is the only way to get it.
         raise OnboardingError("Tell us your base city.", field="city")
 
+    # ISO 3166-1 alpha-2 — same field the profile form writes.
+    country_value = (country or "").strip().upper()
+    if len(country_value) != 2 or not country_value.isalpha():
+        raise OnboardingError("Pick a country.", field="country")
+
     new_handle = clean_handle(handle, profile=profile)
     if new_handle and profile.onboarding_completed_at is not None:
         raise OnboardingError("Your handle can no longer be changed.", field="handle")
 
     profile.full_name = name
     profile.city = city_value
+    profile.country = country_value
     profile.headline = (headline or "").strip()[:MAX_HEADLINE]
-    fields = ["full_name", "city", "headline"]
+    fields = ["full_name", "city", "country", "headline"]
     if new_handle:
         profile.handle = new_handle
         fields.append("handle")

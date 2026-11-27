@@ -5,6 +5,7 @@ connection requests and their daily limits."""
 from datetime import date, datetime, timedelta
 
 import pytest
+from django.db.models import Q
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -59,7 +60,7 @@ def post_on(user, moment) -> None:
 
 
 def listed(profile) -> bool:
-    """What Discover, the suggestions and the advisor list all ask."""
+    """What Discover and suggestions ask — softer than the Connect gate."""
     return discoverable(InvestorProfile.objects.filter(pk=profile.pk)).exists()
 
 
@@ -141,7 +142,7 @@ def _break_record(profile):
     profile.user.self_declared_experiences.all().delete()
 
 
-BREAKERS = {
+CONNECT_BREAKERS = {
     "email not confirmed": _break_email,
     "no headline": lambda p: setattr(p, "headline", ""),
     "no country": lambda p: setattr(p, "country", ""),
@@ -154,18 +155,47 @@ BREAKERS = {
     "no role or degree": _break_record,
 }
 
+# Discover only needs a verified email, a name and a handle — Connect still
+# uses the full ladder. These breakers leave the person listable.
+LISTING_SAFE_BREAKERS = {
+    "no headline",
+    "no country",
+    "no city",
+    "no photo",
+    "bio one short",
+    "bio padded with spaces",
+    "two skills",
+    "skills not a list",
+    "no role or degree",
+}
+
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("why", list(BREAKERS))
+@pytest.mark.parametrize("why", list(CONNECT_BREAKERS))
 def test_python_and_sql_agree_on_who_is_locked(why):
     profile = unlock(make_user("ana"))
-    BREAKERS[why](profile)
+    CONNECT_BREAKERS[why](profile)
     profile.save()
     profile.refresh_from_db()
     assert is_unlocked(profile) is False
-    assert listed(profile) is False
     assert verification_ladder(profile)["unlocked"] is False
     assert gate_state(profile.user)["unlocked"] is False
+    if why in LISTING_SAFE_BREAKERS:
+        assert listed(profile) is True
+    else:
+        assert listed(profile) is False
+
+
+@pytest.mark.django_db
+def test_name_and_handle_are_enough_to_appear_in_discover():
+    user = make_user("listed")
+    user.email_verified_at = timezone.now()
+    user.save(update_fields=["email_verified_at"])
+    profile = InvestorProfile.objects.create(
+        user=user, full_name="Listed Person", handle="listedperson"
+    )
+    assert listed(profile) is True
+    assert is_unlocked(profile) is False
 
 
 @pytest.mark.django_db
@@ -266,13 +296,13 @@ def test_two_skills_across_the_stores_are_still_two():
     profile.refresh_from_db()
     assert rung(verification_ladder(profile), "record_started")["done"] is False
     assert is_unlocked(profile) is False
-    assert listed(profile) is False
+    # Name + handle are enough to appear; Connect still needs three skills.
+    assert listed(profile) is True
 
 
 @pytest.mark.django_db
 def test_fifty_percent_from_the_wrong_rungs_does_not_unlock():
-    """Email + three rungs that need others: 4 of 8, but an empty profile must
-    not show up in Discover."""
+    """Email + three rungs that need others: 4 of 8, but no handle → not listed."""
     user = make_user("ana")
     profile = InvestorProfile.objects.create(user=user, full_name="Ana", is_verified=True)
     connect(user, make_user("bob"))
@@ -471,39 +501,38 @@ def test_people_below_the_gate_are_not_suggested_in_the_feed(api):
 
 
 @pytest.mark.django_db
-def test_a_locked_member_cannot_send_but_can_accept(api):
-    locked = make_user("locked")
-    InvestorProfile.objects.create(user=locked, full_name="Lou Locked", headline="Builder")
+def test_an_incomplete_profile_can_still_send_and_accept(api):
+    """Connect is open for any profile; the ladder only raises daily caps."""
+    incomplete = make_user("locked")
+    InvestorProfile.objects.create(user=incomplete, full_name="Lou Locked", headline="Builder")
     ready = unlock(make_user("ready")).user
 
-    api.force_authenticate(locked)
+    api.force_authenticate(incomplete)
     response = api.post("/api/connections/requests/", {"recipient_id": ready.id}, format="json")
-    assert response.status_code == 403
-    assert response.json()["code"] == "profile_locked"
-    assert not ConnectionRequest.objects.exists()
+    assert response.status_code == 201
+    assert ConnectionRequest.objects.filter(requester=incomplete, recipient=ready).exists()
 
+    # Incoming request still works the other way.
+    ConnectionRequest.objects.all().delete()
     api.force_authenticate(ready)
-    sent = api.post("/api/connections/requests/", {"recipient_id": locked.id}, format="json")
+    sent = api.post("/api/connections/requests/", {"recipient_id": incomplete.id}, format="json")
     assert sent.status_code == 201
 
-    api.force_authenticate(locked)
+    api.force_authenticate(incomplete)
     request_id = ConnectionRequest.objects.get().id
     accepted = api.post(f"/api/connections/requests/{request_id}/accept/")
     assert accepted.status_code in (200, 201)
-    assert Connection.objects.count() == 1
+    assert Connection.objects.filter(
+        Q(user_one=incomplete, user_two=ready) | Q(user_one=ready, user_two=incomplete)
+    ).exists()
 
 
 @pytest.mark.django_db
-def test_the_public_profile_tells_the_viewer_whether_they_can_ask(api):
+def test_the_public_profile_lets_any_signed_in_viewer_ask(api):
     subject = unlock(make_user("subject"))
     viewer = make_user("viewer")
     InvestorProfile.objects.create(user=viewer, full_name="Vee")
     api.force_authenticate(viewer)
-    actions = api.get(f"/api/public/people/{subject.handle}/").json()["viewer_actions"]
-    assert actions["can_request"] is False
-
-    unlock(viewer)
-    api.force_authenticate(User.objects.get(pk=viewer.pk))  # a request loads a fresh user
     actions = api.get(f"/api/public/people/{subject.handle}/").json()["viewer_actions"]
     assert actions["can_request"] is True
 
@@ -520,7 +549,7 @@ def test_discover_tells_the_viewer_whether_they_are_listed(api):
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     ("climb", "limit"),
-    [("locked", 0), ("unlocked", 5), ("connected", 10), ("confirmed", 20), ("beedero", 50)],
+    [("locked", 5), ("unlocked", 5), ("connected", 10), ("confirmed", 20), ("beedero", 50)],
 )
 def test_daily_request_limit_grows_with_the_ladder(climb, limit):
     user = make_user("ana")

@@ -9,6 +9,7 @@ import {
   BriefcaseBusiness,
   Building2,
   CircleUserRound,
+  Handshake,
   MessageCircle,
   Newspaper,
   Search,
@@ -87,6 +88,16 @@ const DESKTOP_NAV: NavItem[] = [
     match: (p) => p.startsWith("/profile"),
     Icon: CircleUserRound,
     mobile: true,
+  },
+  // Last in the list, as in the design. `Handshake` rather than the design's
+  // second `UsersRound`: two identical icons in one sidebar read as the same
+  // destination.
+  {
+    label: "Find a Co-Founder",
+    shortLabel: "Co-founder",
+    href: "/cofounder",
+    match: (p) => p.startsWith("/cofounder"),
+    Icon: Handshake,
   },
 ];
 

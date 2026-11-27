@@ -171,13 +171,14 @@ def test_intent_options_come_from_one_vocabulary(signed_in):
 # --- step 1: identity -------------------------------------------------------
 
 
-def test_identity_saves_name_city_and_headline(signed_in, person):
+def test_identity_saves_name_city_country_and_headline(signed_in, person):
     res = signed_in.post(
         "/api/onboarding/",
         {
             "step": "identity",
             "full_name": "Ana Silva",
             "city": "Lisboa",
+            "country": "PT",
             "headline": "Backend engineer",
         },
         format="json",
@@ -188,13 +189,16 @@ def test_identity_saves_name_city_and_headline(signed_in, person):
     assert profile.full_name == "Ana Silva"
     assert profile.headline == "Backend engineer"
     assert profile.city == "Lisboa"
+    assert profile.country == "PT"
     # Derived in save(), so the city is countable and filterable at once.
     assert profile.city_key == "lisbon"
 
 
 def test_identity_requires_a_city(signed_in):
     res = signed_in.post(
-        "/api/onboarding/", {"step": "identity", "full_name": "Ana Silva"}, format="json"
+        "/api/onboarding/",
+        {"step": "identity", "full_name": "Ana Silva", "country": "PT"},
+        format="json",
     )
 
     # §6.1: "Declarada no onboarding, nunca deduzida do IP" — so a blank city
@@ -203,8 +207,22 @@ def test_identity_requires_a_city(signed_in):
     assert "city" in res.json()
 
 
+def test_identity_requires_a_country(signed_in):
+    res = signed_in.post(
+        "/api/onboarding/",
+        {"step": "identity", "full_name": "Ana Silva", "city": "Lisboa"},
+        format="json",
+    )
+    assert res.status_code == 400
+    assert "country" in res.json()
+
+
 def test_identity_requires_a_name(signed_in):
-    res = signed_in.post("/api/onboarding/", {"step": "identity", "city": "Lisboa"}, format="json")
+    res = signed_in.post(
+        "/api/onboarding/",
+        {"step": "identity", "city": "Lisboa", "country": "PT"},
+        format="json",
+    )
 
     assert res.status_code == 400
     assert "full_name" in res.json()
@@ -215,7 +233,12 @@ def test_a_name_already_set_is_not_overwritten(signed_in, person):
 
     res = signed_in.post(
         "/api/onboarding/",
-        {"step": "identity", "full_name": "Someone Else", "city": "Porto"},
+        {
+            "step": "identity",
+            "full_name": "Someone Else",
+            "city": "Porto",
+            "country": "PT",
+        },
         format="json",
     )
 
@@ -228,7 +251,12 @@ def test_a_name_already_set_is_not_overwritten(signed_in, person):
 def test_step_one_always_leaves_a_public_handle(signed_in, person):
     signed_in.post(
         "/api/onboarding/",
-        {"step": "identity", "full_name": "Ana Silva", "city": "Lisboa"},
+        {
+            "step": "identity",
+            "full_name": "Ana Silva",
+            "city": "Lisboa",
+            "country": "PT",
+        },
         format="json",
     )
 
@@ -238,7 +266,13 @@ def test_step_one_always_leaves_a_public_handle(signed_in, person):
 def test_a_chosen_handle_wins_over_the_derived_one(signed_in, person):
     res = signed_in.post(
         "/api/onboarding/",
-        {"step": "identity", "full_name": "Ana Silva", "city": "Lisboa", "handle": "@anabuilds"},
+        {
+            "step": "identity",
+            "full_name": "Ana Silva",
+            "city": "Lisboa",
+            "country": "PT",
+            "handle": "@anabuilds",
+        },
         format="json",
     )
 
@@ -251,7 +285,13 @@ def test_a_handle_an_org_already_answers_to_is_refused(signed_in, person):
 
     res = signed_in.post(
         "/api/onboarding/",
-        {"step": "identity", "full_name": "Ana Silva", "city": "Lisboa", "handle": "acme"},
+        {
+            "step": "identity",
+            "full_name": "Ana Silva",
+            "city": "Lisboa",
+            "country": "PT",
+            "handle": "acme",
+        },
         format="json",
     )
 
@@ -265,7 +305,13 @@ def test_a_handle_an_org_already_answers_to_is_refused(signed_in, person):
 def test_an_unusable_handle_is_refused(signed_in, bad):
     res = signed_in.post(
         "/api/onboarding/",
-        {"step": "identity", "full_name": "Ana Silva", "city": "Lisboa", "handle": bad},
+        {
+            "step": "identity",
+            "full_name": "Ana Silva",
+            "city": "Lisboa",
+            "country": "PT",
+            "handle": bad,
+        },
         format="json",
     )
 
@@ -276,14 +322,25 @@ def test_an_unusable_handle_is_refused(signed_in, bad):
 def test_the_handle_freezes_once_onboarding_is_done(signed_in, person):
     signed_in.post(
         "/api/onboarding/",
-        {"step": "identity", "full_name": "Ana Silva", "city": "Lisboa"},
+        {
+            "step": "identity",
+            "full_name": "Ana Silva",
+            "city": "Lisboa",
+            "country": "PT",
+        },
         format="json",
     )
     signed_in.post("/api/onboarding/", {"step": "complete"}, format="json")
 
     res = signed_in.post(
         "/api/onboarding/",
-        {"step": "identity", "full_name": "Ana Silva", "city": "Lisboa", "handle": "anabuilds"},
+        {
+            "step": "identity",
+            "full_name": "Ana Silva",
+            "city": "Lisboa",
+            "country": "PT",
+            "handle": "anabuilds",
+        },
         format="json",
     )
 
@@ -297,13 +354,25 @@ def test_the_handle_freezes_once_onboarding_is_done(signed_in, person):
 def test_the_same_handle_resubmitted_is_not_a_conflict(signed_in, person):
     signed_in.post(
         "/api/onboarding/",
-        {"step": "identity", "full_name": "Ana Silva", "city": "Lisboa", "handle": "anabuilds"},
+        {
+            "step": "identity",
+            "full_name": "Ana Silva",
+            "city": "Lisboa",
+            "country": "PT",
+            "handle": "anabuilds",
+        },
         format="json",
     )
 
     res = signed_in.post(
         "/api/onboarding/",
-        {"step": "identity", "full_name": "Ana Silva", "city": "Porto", "handle": "anabuilds"},
+        {
+            "step": "identity",
+            "full_name": "Ana Silva",
+            "city": "Porto",
+            "country": "PT",
+            "handle": "anabuilds",
+        },
         format="json",
     )
 

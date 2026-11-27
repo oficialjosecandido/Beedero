@@ -122,10 +122,11 @@ export type OnboardingState = {
   handle_locked: boolean;
   handle_suggestion: string;
   city: string;
+  country?: string;
   headline: string;
   intents: string[];
   primary_intent: string;
-  /** Ladder rungs 1–4 done: listed in Discover, may send connection requests. */
+  /** Always true for signed-in members — Connect is not ladder-gated. */
   can_connect: boolean;
 };
 

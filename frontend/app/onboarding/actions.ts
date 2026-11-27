@@ -19,10 +19,10 @@ function message(err: unknown, fallback: string): string {
 }
 
 /**
- * The only onboarding screen — name, handle, city, optional headline.
+ * The only onboarding screen — name, handle, city, country, optional headline.
  *
- * After identity we mark the flow complete and land on the first screen
- * (explore / feed when no intent was chosen).
+ * After identity we mark the flow complete and land on the feed / first screen.
+ * Connect still needs the full ladder; Discover only needs a name + handle.
  */
 export async function saveIdentityAction(_prev: string | null, formData: FormData) {
   try {
@@ -33,6 +33,7 @@ export async function saveIdentityAction(_prev: string | null, formData: FormDat
         full_name: String(formData.get("full_name") ?? "").trim(),
         handle: String(formData.get("handle") ?? "").trim(),
         city: String(formData.get("city") ?? "").trim(),
+        country: String(formData.get("country") ?? "").trim(),
         headline: String(formData.get("headline") ?? "").trim(),
       },
     });
@@ -50,6 +51,5 @@ export async function saveIdentityAction(_prev: string | null, formData: FormDat
     if (err instanceof ApiError) redirect("/feed");
     throw err;
   }
-  if (!state.can_connect) redirect("/profile");
   redirect(firstScreenUrl(state.primary_intent, state.city));
 }

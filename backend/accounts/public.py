@@ -13,7 +13,6 @@ from orgs.models import Activity
 from social.mentions import resolve_mentions
 
 from .attestations import platform_attestations
-from .ladder import gate_state
 from .models import InvestorProfile
 from .timeline import aggregate_anchored_skills, person_timeline
 from .visibility import PersonVisibilityResolver
@@ -36,7 +35,9 @@ def public_person_profile(handle: str, viewer) -> dict:
         handle=handle,
         user__is_active=True,  # a suspended person's page is gone while suspended
     )
-    if not profile.is_complete:
+    # Discover can list anyone with a name + handle; the page must open for
+    # those cards. Richer fields stay optional and visibility-gated below.
+    if not profile.full_name or not profile.handle:
         from django.http import Http404
 
         raise Http404()
@@ -117,8 +118,6 @@ def public_person_profile(handle: str, viewer) -> dict:
             "can_message": connections_services.can_message_directly(viewer, profile.user),
             "connection_status": connections_services.connection_status(viewer, profile.user),
             "user_id": profile.user_id,
-            # Sending needs the viewer's ladder rungs 1–4 (accounts/ladder.py);
-            # the button explains that up front instead of failing after the note.
-            "can_request": gate_state(viewer)["unlocked"],
+            "can_request": True,
         }
     return payload
