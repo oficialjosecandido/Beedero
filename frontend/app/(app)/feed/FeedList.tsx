@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type Dispatch, type SetStateAction } from "react";
 import { Building2, Repeat2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { sendConnectionRequestAction } from "@/app/(app)/connections/actions";
+import { followOrgAction } from "@/app/(app)/dashboard/actions";
 import { EventParticipationBar } from "@/components/EventParticipationBar";
 import { LinkPreviewCard } from "@/components/LinkPreviewCard";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
@@ -35,12 +38,16 @@ function initialsFrom(name: string) {
 }
 
 function FeedCard({ item }: { item: FeedItem }) {
+  const router = useRouter();
   const [bodyExpanded, setBodyExpanded] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [sharing, setSharing] = useState(false);
+  const [followed, setFollowed] = useState(false);
+  const [connecting, startConnect] = useTransition();
   const isLongBody = (item.value.body?.length ?? 0) > BODY_TRUNCATE_THRESHOLD;
   const isOrg = item.type === "org";
+  const isRecommended = Boolean(item.is_suggested);
 
   async function handleShare() {
     if (sharing) return;
@@ -252,6 +259,58 @@ function FeedCard({ item }: { item: FeedItem }) {
           </div>
         )}
 
+        {isRecommended && !followed && (
+          <div className="mt-4">
+            {isOrg && item.org ? (
+              <button
+                type="button"
+                disabled={connecting}
+                onClick={() => {
+                  startConnect(async () => {
+                    const formData = new FormData();
+                    formData.set("slug", item.org!.slug);
+                    const result = await followOrgAction(formData);
+                    if ("error" in result) {
+                      toast.error(result.error);
+                      return;
+                    }
+                    setFollowed(true);
+                    toast.success(`Following ${item.org!.name}`);
+                    router.refresh();
+                  });
+                }}
+                className="bg-beedero-yellow px-3 py-1.5 text-xs font-black text-beedero-black disabled:opacity-50"
+              >
+                {connecting ? "…" : "Follow"}
+              </button>
+            ) : item.author?.id ? (
+              <button
+                type="button"
+                disabled={connecting}
+                onClick={() => {
+                  startConnect(async () => {
+                    const result = await sendConnectionRequestAction(item.author!.id, "");
+                    if ("error" in result) {
+                      toast.error(result.error);
+                      return;
+                    }
+                    setFollowed(true);
+                    toast.success(`Request sent to ${item.author!.name.split(/\s+/)[0]}`);
+                  });
+                }}
+                className="bg-beedero-yellow px-3 py-1.5 text-xs font-black text-beedero-black disabled:opacity-50"
+              >
+                {connecting ? "…" : "Connect"}
+              </button>
+            ) : null}
+          </div>
+        )}
+        {isRecommended && followed && (
+          <p className="mt-4 text-xs font-bold text-white/40">
+            {isOrg ? "Following" : "Request sent"}
+          </p>
+        )}
+
         <div
           className={`mt-4 flex flex-wrap items-center gap-3 border-t pt-4 ${
             isOrg ? "border-beedero-yellow/15" : "border-white/10"
@@ -328,14 +387,12 @@ export function FeedList({
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-start gap-3 border border-dashed border-white/15 bg-white/[0.02] p-8 text-sm text-white/45">
-        <p>
-          No updates yet. Share an update above, or follow people and organizations to fill your feed.
-        </p>
+        <p>No recommended posts yet. Discover people and organisations to follow.</p>
         <Link
           href="/discovery"
           className="border border-beedero-yellow px-4 py-2 text-sm font-semibold text-beedero-yellow hover:bg-beedero-yellow/10"
         >
-          Discover people and organizations
+          Open Discover
         </Link>
       </div>
     );
@@ -350,7 +407,7 @@ export function FeedList({
           <div key={`${item.type}-${item.id}`}>
             {showSuggestedHeader && (
               <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-white/40">
-                Suggested for you
+                Recommended
               </p>
             )}
             <FeedCard item={item} />

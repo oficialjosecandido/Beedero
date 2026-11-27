@@ -157,3 +157,43 @@ def test_feed_reports_viewer_own_reaction(api, org, viewer):
     by_title = {item["value"]["title"]: item["viewer_reaction"] for item in res.data["items"]}
     assert by_title["reacted"] == Reaction.Kind.INSIGHT
     assert by_title["untouched"] is None
+
+
+@pytest.mark.django_db
+def test_thin_feed_recommends_org_and_person_posts(api):
+    """New accounts get recommended posts from people and orgs they can follow."""
+    from accounts.testing import unlock
+    from orgs.models import Visibility
+
+    viewer = User.objects.create_user(username="newbie", password="x")
+    other_org = Organization.objects.create(slug="opus", name="Opus", status=Organization.Status.LIVE)
+    Activity.objects.create(
+        org=other_org,
+        kind=SectionKind.NEWS,
+        title="Org rec",
+        occurred_at=parse_datetime("2026-06-01T00:00:00Z"),
+        visibility=Visibility.PUBLIC,
+    )
+    author = unlock(
+        User.objects.create_user(username="author", password="x"),
+        full_name="Ada Author",
+        headline="Builder",
+    )
+    Activity.objects.create(
+        author=author.user,
+        org=None,
+        kind="update",
+        title="Person rec",
+        body="Hello feed",
+        occurred_at=parse_datetime("2026-06-02T00:00:00Z"),
+        visibility=Visibility.PUBLIC,
+    )
+
+    api.force_authenticate(viewer)
+    res = api.get("/api/feed/")
+    assert res.status_code == 200
+    by_title = {item["value"]["title"]: item for item in res.data["items"]}
+    assert by_title["Org rec"]["is_suggested"] is True
+    assert by_title["Org rec"]["type"] == "org"
+    assert by_title["Person rec"]["is_suggested"] is True
+    assert by_title["Person rec"]["type"] == "person"

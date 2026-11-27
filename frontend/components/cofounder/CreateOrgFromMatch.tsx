@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { cfButtonAccent } from "@/components/cofounder/styles";
 import type { CofounderMatch } from "@/lib/cofounder-options";
 
 /** Doc §6: the funnel closes here. Everything before this is conversation —
@@ -17,7 +18,7 @@ export function CreateOrgFromMatch({ match }: { match: CofounderMatch }) {
   return (
     <Link
       href={`/orgs/new?match=${match.id}&kind=startup`}
-      className="self-start rounded-xl border-2 border-beedero-black px-4 py-2 text-sm font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white"
+      className={`${cfButtonAccent} self-start`}
     >
       Start a startup together
     </Link>

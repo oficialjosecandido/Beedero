@@ -47,7 +47,8 @@ export default async function FeedPage() {
   let vitality: Vitality | null = null;
   let recommendations: {
     organizations: { slug: string; name: string; one_liner?: string; logo?: string | null }[];
-  } = { organizations: [] };
+    people: { id: number; name: string; headline?: string; profile_picture?: string | null }[];
+  } = { organizations: [], people: [] };
 
   try {
     // Start the critical path together. /auth/me resolves first so we can
@@ -60,8 +61,9 @@ export default async function FeedPage() {
     const recPromise = safeFetch(
       apiFetch<{
         organizations: { slug: string; name: string; one_liner?: string; logo?: string | null }[];
+        people: { id: number; name: string; headline?: string; profile_picture?: string | null }[];
       }>("/recommendations/"),
-      { organizations: [] }
+      { organizations: [], people: [] }
     );
 
     me = await mePromise;
@@ -105,9 +107,7 @@ export default async function FeedPage() {
     <>
       <div className="flex items-end justify-between gap-4">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-beedero-yellow">
-            The network, today
-          </p>
+          <p className="text-[10px] font-black uppercase tracking-[0.2em] text-beedero-yellow">Feed</p>
           <h1 className="mt-2 text-[2.5rem] font-black leading-none tracking-[-0.02em] sm:text-5xl">
             {greetingFor(displayName)}
           </h1>
@@ -127,7 +127,11 @@ export default async function FeedPage() {
         }}
       />
 
-      <FeedRightColumn organizations={recommendations.organizations} events={events} />
+      <FeedRightColumn
+        organizations={recommendations.organizations}
+        people={recommendations.people}
+        events={events}
+      />
     </>
   );
 }

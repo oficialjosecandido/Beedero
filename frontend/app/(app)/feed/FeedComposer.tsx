@@ -118,7 +118,6 @@ export function FeedComposer({
   profilePicture,
   profileComplete,
   hasPostedToday,
-  completeness = 0,
   checklist = [],
   onPublished,
 }: FeedComposerProps) {
@@ -217,36 +216,20 @@ export function FeedComposer({
     const missingRequired = checklist
       .filter((item) => REQUIRED_KEYS.includes(item.key) && !item.done)
       .map((item) => item.key);
-    const headline =
+    const detail =
       missingRequired.length > 0
-        ? `Add ${formatMissingList(missingRequired)} before sharing updates.`
-        : "Finish the steps below before sharing updates.";
+        ? `Add ${formatMissingList(missingRequired)} to post.`
+        : "Finish your profile to post.";
 
     return (
-      <div className="border border-white/10 bg-white/[0.035] p-5">
-        <div className="flex items-center gap-3">
-          <Avatar name={name} profilePicture={profilePicture} />
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-semibold text-white">Complete your profile to post</p>
-            <p className="mt-0.5 text-sm text-white/45">{headline}</p>
-          </div>
-        </div>
-        {checklist.length > 0 && (
-          <div className="mt-4">
-            <div className="flex items-center justify-between text-xs font-semibold text-white/45">
-              <span>Profile strength</span>
-              <span>{completeness}%</span>
-            </div>
-            <div className="mt-1.5 h-2 w-full overflow-hidden bg-white/10">
-              <div className="h-full bg-beedero-yellow transition-all" style={{ width: `${completeness}%` }} />
-            </div>
-          </div>
-        )}
+      <div className="flex items-center gap-3 border border-white/10 bg-white/[0.025] px-4 py-3">
+        <Avatar name={name} profilePicture={profilePicture} size="sm" />
+        <p className="min-w-0 flex-1 text-sm text-white/55">{detail}</p>
         <Link
           href="/profile"
-          className="mt-4 inline-flex bg-beedero-yellow px-3 py-1.5 text-sm font-bold text-beedero-black hover:opacity-90"
+          className="shrink-0 text-xs font-bold text-beedero-yellow hover:underline"
         >
-          Go to dashboard
+          Edit profile
         </Link>
       </div>
     );

@@ -9,8 +9,8 @@ import {
   BriefcaseBusiness,
   Building2,
   CircleUserRound,
-  Home,
   MessageCircle,
+  Newspaper,
   Search,
   UsersRound,
   X,
@@ -43,7 +43,7 @@ type NavItem = {
 };
 
 const DESKTOP_NAV: NavItem[] = [
-  { label: "Home", shortLabel: "Home", href: "/feed", match: (p) => p.startsWith("/feed"), Icon: Home, mobile: true },
+  { label: "Feed", shortLabel: "Feed", href: "/feed", match: (p) => p.startsWith("/feed"), Icon: Newspaper, mobile: true },
   { label: "Discover", shortLabel: "Discover", href: "/discovery", match: (p) => p.startsWith("/discovery"), Icon: Search, mobile: true },
   {
     label: "My network",

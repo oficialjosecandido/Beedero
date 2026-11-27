@@ -1208,24 +1208,39 @@ class FeedView(APIView):
             next_cursor = encode_cursor(last.created_at, last.id)
             activities = activities[:limit]
 
+        # When the personal feed is thin (new account, few follows), fill with
+        # public posts from orgs / people the viewer can still follow or connect
+        # with — marked is_suggested so the UI can label them as recommended.
+        SUGGESTED_FILL = 8
         suggested_ids: set[int] = set()
-        if cursor is None and len(activities) < 5:
+        if cursor is None and len(activities) < SUGGESTED_FILL:
             feed_total = len(
                 list(
                     activity_feed_items(
-                        request.user, followed_org_ids, connected_ids, limit=5, cursor=None
+                        request.user,
+                        followed_org_ids,
+                        connected_ids,
+                        limit=SUGGESTED_FILL,
+                        cursor=None,
                     )
                 )
             )
-            if feed_total < 5:
+            if feed_total < SUGGESTED_FILL:
                 existing_ids = {a.id for a in activities}
-                needed = 5 - len(activities)
+                needed = SUGGESTED_FILL - len(activities)
                 followed_org_set = set(followed_org_ids)
+                eligible_people = discoverable(InvestorProfile.objects.all()).exclude(
+                    user_id=request.user.id
+                ).exclude(user_id__in=connected_ids)
+                eligible_people_ids = eligible_people.values_list("user_id", flat=True)
                 fallback = (
-                    Activity.objects.filter(
-                        org__isnull=False,
-                        org__status=Organization.Status.LIVE,
-                        visibility=Visibility.PUBLIC,
+                    Activity.objects.filter(visibility=Visibility.PUBLIC)
+                    .filter(
+                        Q(
+                            org__isnull=False,
+                            org__status=Organization.Status.LIVE,
+                        )
+                        | Q(org__isnull=True, author_id__in=eligible_people_ids)
                     )
                     .exclude(id__in=existing_ids)
                     .exclude(org_id__in=followed_org_set)

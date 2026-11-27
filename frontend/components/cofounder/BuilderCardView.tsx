@@ -1,135 +1,191 @@
 "use client";
 
+import { MapPin } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
-import { PROMPT_FIELDS, sectorLabel, strengthLabel, type BuilderCard } from "@/lib/cofounder-options";
+import { Seal } from "@/components/app-shell/ui";
+import {
+  commitmentLabel,
+  cardTint,
+  sectorLabel,
+  strengthLabel,
+  type BuilderCard,
+} from "@/lib/cofounder-options";
 import { formatAtHandle } from "@/lib/handles";
 
-function Chip({ children }: { children: React.ReactNode }) {
+/** Two letters for the washed circle on the header, the way the Figma draws
+ *  someone who has no picture. */
+function initialsFor(name: string): string {
   return (
-    <span className="rounded-full border border-beedero-border px-2.5 py-1 text-xs font-medium text-zinc-700">
-      {children}
-    </span>
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0]?.toUpperCase() ?? "")
+      .join("") || "?"
   );
 }
 
-/** The card itself. The verification seal sits next to the name, above the
- * fold and above everything else on the card (doc §9) — it's the reason to
- * take the person seriously, so it isn't buried under a bio. */
-export function BuilderCardView({ card, compact = false }: { card: BuilderCard; compact?: boolean }) {
-  const prompts = PROMPT_FIELDS.filter((field) => card.prompts?.[field.key]);
+/** The tags across the top of the details: the five things the Figma puts
+ *  there, in its order, skipping whatever this person left blank. */
+function tagsFor(card: BuilderCard): string[] {
+  return [
+    card.primary_strength_label || strengthLabel(card.primary_strength),
+    card.country,
+    ...(card.sectors ?? []).map(sectorLabel),
+    card.has_idea ? "Working on an idea" : "Open to an idea",
+    card.commitment_label || commitmentLabel(card.commitment),
+  ].filter(Boolean);
+}
+
+/**
+ * Everything below the card's header, also used on its own inside the profile
+ * dialog. The three prompts land in the Figma's three slots: why they're
+ * building reads as the opening paragraph, who they're looking for fills the
+ * highlighted block, and their superpower sits beside the idea.
+ */
+export function ProfileDetails({ card }: { card: BuilderCard }) {
+  const lookingFor = (card.looking_for ?? []).map(strengthLabel).join(", ");
 
   return (
-    <article className="flex flex-col gap-4 rounded-3xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm sm:p-6">
-      <header className="flex items-start gap-3">
-        {card.profile_picture ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            loading="lazy"
-            src={card.profile_picture}
-            alt=""
-            className="size-14 shrink-0 rounded-full object-cover"
-          />
-        ) : (
-          <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-lg font-semibold text-zinc-500">
-            {card.name.charAt(0).toUpperCase()}
+    <div className="space-y-5">
+      <div className="flex flex-wrap gap-2">
+        {tagsFor(card).map((tag) => (
+          <span
+            key={tag}
+            className="rounded-md border border-white/20 px-3 py-1.5 text-xs text-slate-200"
+          >
+            {tag}
           </span>
-        )}
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            {card.handle ? (
-              <Link
-                href={`/p/${card.handle}`}
-                className="text-base font-bold text-zinc-950 hover:underline"
-              >
-                {card.name}
-              </Link>
-            ) : (
-              <p className="text-base font-bold text-zinc-950">{card.name}</p>
-            )}
-            {card.is_verified && (
-              <span className="rounded-full bg-beedero-yellow px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-beedero-black">
-                Verified identity
-              </span>
-            )}
-          </div>
-          {card.handle && (
-            <p className="text-xs font-medium text-zinc-500">{formatAtHandle(card.handle)}</p>
-          )}
-          {card.headline && <p className="mt-1 text-sm text-zinc-600">{card.headline}</p>}
-        </div>
-      </header>
+        ))}
+      </div>
 
+      {/* Credibility first (doc §9): what an organisation or the registry has
+          confirmed about this person, before anything they wrote themselves. */}
       {card.attestations?.length > 0 && (
-        <ul className="flex flex-col gap-1 rounded-2xl bg-zinc-50/70 px-4 py-3">
+        <ul className="space-y-1 rounded-xl border border-white/15 bg-white/[0.03] p-4">
           {card.attestations.slice(0, 3).map((attestation) => (
-            <li key={`${attestation.kind}-${attestation.label}`} className="text-xs text-zinc-600">
-              <span className="font-semibold text-zinc-800">{attestation.label}</span>
+            <li key={`${attestation.kind}-${attestation.label}`} className="text-xs text-slate-300">
+              <span className="font-bold text-white">{attestation.label}</span>
               {attestation.detail ? ` — ${attestation.detail}` : ""}
             </li>
           ))}
         </ul>
       )}
 
-      <dl className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">Brings</dt>
-          <dd className="mt-1 text-sm font-semibold text-zinc-900">
-            {card.primary_strength_label || strengthLabel(card.primary_strength)}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">Looking for</dt>
-          <dd className="mt-1 text-sm font-semibold text-zinc-900">
-            {(card.looking_for ?? []).map(strengthLabel).join(", ") || "—"}
-          </dd>
-        </div>
-        <div>
-          <dt className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">Commitment</dt>
-          <dd className="mt-1 text-sm font-semibold text-zinc-900">
-            {card.commitment_label || "—"}
-          </dd>
-        </div>
-        {card.country && (
-          <div>
-            <dt className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">Based in</dt>
-            <dd className="mt-1 text-sm font-semibold text-zinc-900">{card.country}</dd>
-          </div>
-        )}
-      </dl>
+      {(card.headline || card.prompts?.why_building) && (
+        <p className="text-sm leading-7 text-slate-300">
+          {card.prompts?.why_building || card.headline}
+        </p>
+      )}
+
+      {(lookingFor || card.prompts?.ideal_cofounder) && (
+        <section className="border-l-2 border-beedero-yellow bg-beedero-yellow/5 p-4">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-beedero-yellow">
+            Looking for a co-founder
+          </h3>
+          {lookingFor && <p className="mt-2 text-sm font-bold">{lookingFor}</p>}
+          {card.prompts?.ideal_cofounder && (
+            <p className="mt-2 text-sm leading-6 text-slate-300">{card.prompts.ideal_cofounder}</p>
+          )}
+        </section>
+      )}
 
       {card.has_idea && card.idea_pitch && (
-        <div className="rounded-2xl border border-beedero-border px-4 py-3">
-          <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">
-            Already working on something
-          </p>
-          <p className="mt-1 text-sm leading-6 text-zinc-800">{card.idea_pitch}</p>
-        </div>
+        <section>
+          <h3 className="font-bold">The idea</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-300">{card.idea_pitch}</p>
+        </section>
       )}
 
-      {!compact && prompts.length > 0 && (
-        <div className="flex flex-col gap-3">
-          {prompts.map((field) => (
-            <div key={field.key}>
-              <p className="text-[11px] font-bold uppercase tracking-wide text-zinc-500">
-                {field.label}
-              </p>
-              <p className="mt-1 text-sm leading-6 text-zinc-800">{card.prompts[field.key]}</p>
-            </div>
-          ))}
-        </div>
+      {card.prompts?.superpower && (
+        <section>
+          <h3 className="font-bold">Their superpower</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-300">{card.prompts.superpower}</p>
+        </section>
       )}
 
-      {(card.skills?.length > 0 || card.sectors?.length > 0) && (
+      {card.skills?.length > 0 && (
         <div className="flex flex-wrap gap-2">
-          {(card.skills ?? []).slice(0, 8).map((skill) => (
-            <Chip key={`skill-${skill}`}>{skill}</Chip>
-          ))}
-          {(card.sectors ?? []).map((sector) => (
-            <Chip key={`sector-${sector}`}>{sectorLabel(sector)}</Chip>
+          {card.skills.slice(0, 8).map((skill) => (
+            <span key={skill} className="rounded-full bg-white/10 px-3 py-1.5 text-xs">
+              {skill}
+            </span>
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * The card as the deck shows it: a washed header carrying the one thing that
+ * decides whether to read on — what this person brings, who they are, and
+ * whether a seal sits next to the name — over the details.
+ */
+export function BuilderCardView({
+  card,
+  footer,
+}: {
+  card: BuilderCard;
+  /** The deck's "View profile" button, which the design puts inside the card
+   *  rather than under it. */
+  footer?: ReactNode;
+}) {
+  const strength = card.primary_strength_label || strengthLabel(card.primary_strength);
+
+  return (
+    <article className="overflow-hidden rounded-2xl border border-white/15 bg-[#191c23]">
+      <div
+        className="flex items-center justify-between gap-4 p-6 text-[#171b20] sm:p-8"
+        style={{ backgroundColor: cardTint(card.id) }}
+      >
+        <div className="min-w-0">
+          <span className="text-sm font-bold">{strength ? `${strength} co-founder` : "Builder"}</span>
+          <h2 className="mt-3 flex flex-wrap items-center gap-2 text-3xl font-black">
+            {card.handle ? (
+              <Link href={`/p/${card.handle}`} className="hover:underline">
+                {card.name}
+              </Link>
+            ) : (
+              card.name
+            )}
+            {card.is_verified && <Seal />}
+          </h2>
+          <p className="mt-3 flex items-center gap-2 text-sm">
+            {card.country ? (
+              <>
+                <MapPin className="size-4 shrink-0" aria-hidden />
+                {card.country}
+              </>
+            ) : (
+              card.handle && formatAtHandle(card.handle)
+            )}
+          </p>
+        </div>
+        {card.profile_picture ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            loading="lazy"
+            src={card.profile_picture}
+            alt=""
+            className="size-20 shrink-0 rounded-full border border-black/20 object-cover"
+          />
+        ) : (
+          <span
+            aria-hidden
+            className="grid size-20 shrink-0 place-items-center rounded-full border border-black/20 bg-white/30 text-3xl font-black"
+          >
+            {initialsFor(card.name)}
+          </span>
+        )}
+      </div>
+
+      <div className="space-y-5 p-5 sm:p-7">
+        <ProfileDetails card={card} />
+        {footer}
+      </div>
     </article>
   );
 }

@@ -109,12 +109,9 @@ export type PublicJobsPage = {
 };
 
 /**
- * The person's three-step onboarding (`/api/onboarding/`, doc §6.3).
- *
- * `intents` is the one place these are ever read: they are private
- * capabilities that decide what somebody is shown first (§6.4), and §9 forbids
- * them appearing as labels on a public profile. Nothing outside the onboarding
- * screens should import this type to display them.
+ * Person onboarding state (`/api/onboarding/`). Setup itself is identity-only;
+ * `intents` remain private prefs (editable on the profile) that can decide the
+ * first screen and must not appear as public labels (§9).
  */
 export type OnboardingState = {
   completed: boolean;

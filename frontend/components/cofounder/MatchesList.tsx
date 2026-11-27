@@ -7,7 +7,7 @@ import { setMatchOutcomeAction } from "@/app/(app)/cofounder/actions";
 import { BuilderCardView } from "@/components/cofounder/BuilderCardView";
 import { CreateOrgFromMatch } from "@/components/cofounder/CreateOrgFromMatch";
 import { SafetyMenu } from "@/components/cofounder/SafetyMenu";
-import { EmptyState } from "@/components/EmptyState";
+import { cfButton, cfButtonPrimary, cfEmpty } from "@/components/cofounder/styles";
 import type { CofounderMatch } from "@/lib/cofounder-options";
 import { useMessaging } from "@/lib/messaging-context";
 
@@ -43,7 +43,7 @@ function MatchRow({ match }: { match: CofounderMatch }) {
 
   return (
     <li
-      className={`flex flex-col gap-3 rounded-3xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm ${
+      className={`flex flex-col gap-3 rounded-2xl border border-white/15 bg-[#191c23] p-5 ${
         archived ? "opacity-60" : ""
       }`}
     >
@@ -58,20 +58,20 @@ function MatchRow({ match }: { match: CofounderMatch }) {
               className="size-11 rounded-full object-cover"
             />
           ) : (
-            <span className="flex size-11 items-center justify-center rounded-full bg-zinc-100 text-sm font-semibold text-zinc-500">
+            <span className="flex size-11 items-center justify-center rounded-full bg-white/10 text-sm font-bold text-slate-200">
               {match.other.name.charAt(0).toUpperCase()}
             </span>
           )}
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <p className="font-semibold text-zinc-950">{match.other.name}</p>
+              <p className="font-bold">{match.other.name}</p>
               {match.other.is_verified && (
                 <span className="rounded-full bg-beedero-yellow px-2 py-0.5 text-[10px] font-bold text-beedero-black">
                   Verified
                 </span>
               )}
             </div>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-slate-300">
               {match.outcome_label} · matched {new Date(match.created_at).toLocaleDateString()}
             </p>
           </div>
@@ -88,16 +88,12 @@ function MatchRow({ match }: { match: CofounderMatch }) {
                   profile_picture: match.other.profile_picture,
                 })
               }
-              className="rounded-xl bg-beedero-yellow px-3 py-1.5 text-sm font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white"
+              className={cfButtonPrimary}
             >
               Message
             </button>
           )}
-          <button
-            type="button"
-            onClick={() => setExpanded((value) => !value)}
-            className="rounded-xl border border-beedero-border px-3 py-1.5 text-sm font-medium text-beedero-black hover:bg-zinc-50"
-          >
+          <button type="button" onClick={() => setExpanded((value) => !value)} className={cfButton}>
             {expanded ? "Hide card" : "View card"}
           </button>
         </div>
@@ -106,15 +102,15 @@ function MatchRow({ match }: { match: CofounderMatch }) {
       {expanded && <BuilderCardView card={match.other} />}
 
       {match.org ? (
-        <div className="rounded-2xl border border-beedero-border bg-zinc-50/70 px-4 py-3">
-          <p className="text-sm font-semibold text-zinc-900">
+        <div className="rounded-xl border border-white/15 bg-white/[0.03] px-4 py-3">
+          <p className="text-sm font-bold">
             You started{" "}
-            <Link href={`/org/${match.org.slug}`} className="underline hover:text-beedero-black">
+            <Link href={`/org/${match.org.slug}`} className="underline hover:text-beedero-yellow">
               {match.org.name}
             </Link>{" "}
             together
           </p>
-          <p className="mt-1 text-xs text-zinc-500">
+          <p className="mt-1 text-xs text-slate-300">
             {match.other.name} joins as an owner once they accept the invite.
           </p>
         </div>
@@ -122,8 +118,8 @@ function MatchRow({ match }: { match: CofounderMatch }) {
         !archived && <CreateOrgFromMatch match={match} />
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-beedero-border pt-3">
-        <span className="text-xs font-semibold uppercase tracking-wide text-zinc-500">
+      <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+        <span className="text-xs font-bold uppercase tracking-wide text-slate-300">
           Where did it go?
         </span>
         {OUTCOME_ACTIONS.map((action) => (
@@ -132,17 +128,17 @@ function MatchRow({ match }: { match: CofounderMatch }) {
             type="button"
             disabled={pending || outcome === action.value}
             onClick={() => record(action.value)}
-            className={`rounded-full border px-3 py-1 text-xs font-semibold disabled:opacity-60 ${
+            className={`rounded-full border px-3 py-1 text-xs font-bold transition disabled:opacity-60 ${
               outcome === action.value
-                ? "border-beedero-black bg-beedero-black text-beedero-white"
-                : "border-beedero-border text-beedero-black/70 hover:bg-zinc-50"
+                ? "border-beedero-yellow bg-beedero-yellow text-beedero-black"
+                : "border-white/20 text-slate-300 hover:border-beedero-yellow hover:text-white"
             }`}
           >
             {action.label}
           </button>
         ))}
       </div>
-      {error && <p className="text-xs text-danger">{error}</p>}
+      {error && <p className="text-xs text-danger-bright">{error}</p>}
 
       <SafetyMenu userId={match.other.id} name={match.other.name} />
     </li>
@@ -152,11 +148,16 @@ function MatchRow({ match }: { match: CofounderMatch }) {
 export function MatchesList({ matches }: { matches: CofounderMatch[] }) {
   if (matches.length === 0) {
     return (
-      <EmptyState
-        title="No matches yet"
-        description="A match happens when you and another builder both say you're interested. Nobody is told about a one-sided yes."
-        action={{ href: "/cofounder?tab=deck", label: "See today's builders" }}
-      />
+      <div className={cfEmpty}>
+        <h2 className="text-xl font-bold">No matches yet</h2>
+        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-300">
+          A match happens when you and another builder both say you&apos;re interested. Nobody is
+          told about a one-sided yes.
+        </p>
+        <Link href="/cofounder?tab=deck" className={`${cfButton} mt-5`}>
+          See today&apos;s builders
+        </Link>
+      </div>
     );
   }
 

@@ -112,6 +112,106 @@ export function strengthLabel(value: string): string {
   return STRENGTH_OPTIONS.find((option) => option.value === value)?.label ?? value;
 }
 
+export function commitmentLabel(value: string): string {
+  return COMMITMENT_OPTIONS.find((option) => option.value === value)?.label ?? value;
+}
+
+/** The Figma's card headers each carry a different muted wash. There is no
+ *  colour on a builder card, so it is derived from the id — same person, same
+ *  colour, every time the deck is drawn. */
+const CARD_TINTS = ["#d5e2c5", "#c5d6e9", "#e9cbbb", "#d8ccec", "#e4d9b8", "#bfdedb"] as const;
+
+export function cardTint(id: number): string {
+  return CARD_TINTS[Math.abs(id) % CARD_TINTS.length];
+}
+
+/**
+ * The deck's filter row. The deck itself is drawn server-side — ten people a
+ * day, ranked (cofounder/recommendations.py) — so these narrow what is already
+ * in hand rather than asking for a different ten.
+ */
+export type DeckFilters = {
+  strength: string;
+  country: string;
+  sector: string;
+  stage: string;
+  commitment: string;
+};
+
+export const EMPTY_DECK_FILTERS: DeckFilters = {
+  strength: "",
+  country: "",
+  sector: "",
+  stage: "",
+  commitment: "",
+};
+
+export const DECK_FILTER_KEYS = Object.keys(EMPTY_DECK_FILTERS) as (keyof DeckFilters)[];
+
+export const DECK_FILTER_LABELS: Record<keyof DeckFilters, string> = {
+  strength: "Expertise",
+  country: "Location",
+  sector: "Industry",
+  stage: "Stage",
+  commitment: "Commitment",
+};
+
+/** The Figma's "Stage" was an axis of its own (exploring / validating /
+ *  building). A card only records whether there is an idea yet, so that is
+ *  what this filters on. */
+export const STAGE_OPTIONS = [
+  { value: "idea", label: "Working on an idea" },
+  { value: "open", label: "Open to an idea" },
+] as const;
+
+function cardStage(card: BuilderCard): string {
+  return card.has_idea ? "idea" : "open";
+}
+
+export function matchesDeckFilters(card: BuilderCard, filters: DeckFilters): boolean {
+  if (filters.strength && card.primary_strength !== filters.strength) return false;
+  if (filters.country && card.country !== filters.country) return false;
+  if (filters.sector && !(card.sectors ?? []).includes(filters.sector)) return false;
+  if (filters.stage && cardStage(card) !== filters.stage) return false;
+  if (filters.commitment && card.commitment !== filters.commitment) return false;
+  return true;
+}
+
+type FilterOption = { value: string; label: string };
+
+/** Options come from today's deck rather than from the whole vocabulary, so
+ *  nothing on offer leads to an empty card. */
+export function deckFilterOptions(cards: BuilderCard[]): Record<keyof DeckFilters, FilterOption[]> {
+  function collect(values: string[], label: (value: string) => string): FilterOption[] {
+    return [...new Set(values.filter(Boolean))]
+      .map((value) => ({ value, label: label(value) }))
+      .sort((a, b) => a.label.localeCompare(b.label));
+  }
+
+  return {
+    strength: collect(
+      cards.map((card) => card.primary_strength),
+      strengthLabel,
+    ),
+    country: collect(
+      cards.map((card) => card.country),
+      (value) => value,
+    ),
+    sector: collect(
+      cards.flatMap((card) => card.sectors ?? []),
+      sectorLabel,
+    ),
+    stage: collect(
+      cards.map(cardStage),
+      (value) => STAGE_OPTIONS.find((option) => option.value === value)?.label ?? value,
+    ),
+    commitment: collect(
+      cards.map((card) => card.commitment),
+      commitmentLabel,
+    ),
+  };
+}
+
 /** Sectors are the same vocabulary organizations use — a builder's sectors
  * and an org's sector have to mean the same thing for the match to lead
  * anywhere. */

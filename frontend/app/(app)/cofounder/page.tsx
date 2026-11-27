@@ -1,5 +1,9 @@
+import { Plus } from "lucide-react";
+import Link from "next/link";
+
 import { AppShellLayout } from "@/components/AppShellLayout";
 import { CofounderTabs } from "@/components/cofounder/CofounderTabs";
+import { cfButtonPrimary } from "@/components/cofounder/styles";
 import { apiFetch, safeFetch } from "@/lib/api";
 import type {
   BuilderCard,
@@ -38,19 +42,29 @@ export default async function CofounderPage({
   const initialTab: Tab = profile?.is_active ? parseTab(params.tab) : "card";
 
   return (
-    <AppShellLayout label="Find a co-founder">
-      <div className="flex flex-col gap-5">
-        <header className="rounded-3xl border-2 border-beedero-border bg-beedero-yellow px-6 py-6">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-beedero-black/70">
-            Find a co-founder
-          </p>
-          <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-zinc-950 sm:text-3xl">
-            Ten builders a day. No swiping.
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-6 text-beedero-black/80">
-            A small, considered set of people whose strengths fit yours — ranked by what they&apos;ve
-            actually verified, not by a photo. You both have to say yes before anyone can write.
-          </p>
+    // No right rail: this screen is one column of cards, and the design gives
+    // it the width the rail would have taken.
+    <AppShellLayout label="Find a co-founder" showRightColumn={false}>
+      <div className="mx-auto w-full max-w-[1060px]">
+        <p className="text-xs font-bold uppercase tracking-[0.2em] text-beedero-yellow">
+          Better together
+        </p>
+        <header className="mt-3 flex flex-wrap items-end justify-between gap-5">
+          <div className="min-w-0">
+            <h1 className="text-3xl font-black tracking-tight sm:text-4xl">
+              Find a Co-Founder<span className="text-beedero-yellow">.</span>
+            </h1>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-slate-300">
+              Find the person who complements the way you build.
+            </p>
+          </div>
+          {/* The design's "Create co-founder opportunity". There are no
+              opportunity postings here — a person has one builder card — so
+              this goes to that card. */}
+          <Link href="/cofounder?tab=card" className={cfButtonPrimary}>
+            <Plus className="size-4 shrink-0" aria-hidden />
+            {profile?.is_active ? "Edit your card" : "Create your builder card"}
+          </Link>
         </header>
 
         <CofounderTabs

@@ -6,6 +6,7 @@ import { useCallback, useMemo, useState, useTransition } from "react";
 import { CalendarDays, MessageCircle } from "lucide-react";
 
 import type { ConversationSummary } from "@/app/(app)/feed/types";
+import { sendConnectionRequestAction } from "@/app/(app)/connections/actions";
 import { followOrgAction } from "@/app/(app)/dashboard/actions";
 import { useRightSidebar } from "@/components/app-shell/RightSidebar";
 import { formatRelativeTime } from "@/lib/format";
@@ -17,6 +18,13 @@ type SuggestedOrg = {
   name: string;
   one_liner?: string;
   logo?: string | null;
+};
+
+type SuggestedPerson = {
+  id: number;
+  name: string;
+  headline?: string;
+  profile_picture?: string | null;
 };
 
 type CalendarEvent = {
@@ -140,20 +148,37 @@ function FeedMessagesSidebar() {
   );
 }
 
-function SuggestedConnections({ organizations }: { organizations: SuggestedOrg[] }) {
+function RecommendedFollows({
+  organizations,
+  people,
+}: {
+  organizations: SuggestedOrg[];
+  people: SuggestedPerson[];
+}) {
   const router = useRouter();
-  const [pendingSlug, setPendingSlug] = useState<string | null>(null);
+  const [pendingKey, setPendingKey] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const orgs = organizations.slice(0, 3);
+  const persons = people.slice(0, 3);
 
-  if (organizations.length === 0) return null;
+  if (orgs.length === 0 && persons.length === 0) return null;
 
   function follow(slug: string) {
-    setPendingSlug(slug);
+    setPendingKey(`org:${slug}`);
     startTransition(async () => {
       const formData = new FormData();
       formData.set("slug", slug);
       await followOrgAction(formData);
-      setPendingSlug(null);
+      setPendingKey(null);
+      router.refresh();
+    });
+  }
+
+  function connect(personId: number) {
+    setPendingKey(`person:${personId}`);
+    startTransition(async () => {
+      await sendConnectionRequestAction(personId, "");
+      setPendingKey(null);
       router.refresh();
     });
   }
@@ -161,13 +186,13 @@ function SuggestedConnections({ organizations }: { organizations: SuggestedOrg[]
   return (
     <section className="border border-white/10 p-5">
       <div className="mb-4 flex items-center justify-between">
-        <h2 className="text-base font-black tracking-[-0.02em]">Suggested connections</h2>
+        <h2 className="text-base font-black tracking-[-0.02em]">Recommended</h2>
         <Link href="/discovery" className="text-xs font-bold text-beedero-yellow">
           See all
         </Link>
       </div>
       <ul>
-        {organizations.slice(0, 3).map((org) => (
+        {orgs.map((org) => (
           <li key={org.slug} className="flex items-center gap-3 py-2">
             {org.logo ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -185,10 +210,42 @@ function SuggestedConnections({ organizations }: { organizations: SuggestedOrg[]
             </span>
             <button
               type="button"
-              disabled={isPending && pendingSlug === org.slug}
+              disabled={isPending && pendingKey === `org:${org.slug}`}
               onClick={() => follow(org.slug)}
               className="shrink-0 text-sm font-black text-beedero-yellow transition hover:opacity-70 disabled:opacity-40"
               aria-label={`Follow ${org.name}`}
+            >
+              +
+            </button>
+          </li>
+        ))}
+        {persons.map((person) => (
+          <li key={person.id} className="flex items-center gap-3 py-2">
+            {person.profile_picture ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                loading="lazy"
+                src={person.profile_picture}
+                alt=""
+                className="size-8 shrink-0 rounded-full object-cover"
+              />
+            ) : (
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white/10 text-[10px] font-black">
+                {initials(person.name)}
+              </span>
+            )}
+            <span className="min-w-0 flex-1">
+              <b className="block truncate text-xs">{person.name}</b>
+              <small className="block truncate text-[11px] text-white/45">
+                {person.headline || "Person"}
+              </small>
+            </span>
+            <button
+              type="button"
+              disabled={isPending && pendingKey === `person:${person.id}`}
+              onClick={() => connect(person.id)}
+              className="shrink-0 text-sm font-black text-beedero-yellow transition hover:opacity-70 disabled:opacity-40"
+              aria-label={`Connect with ${person.name}`}
             >
               +
             </button>
@@ -252,15 +309,17 @@ function UpcomingEvents({ events }: { events: CalendarEvent[] }) {
 
 function FeedRightPanels({
   organizations,
+  people,
   events,
 }: {
   organizations: SuggestedOrg[];
+  people: SuggestedPerson[];
   events: CalendarEvent[];
 }) {
   return (
     <>
       <FeedMessagesSidebar />
-      <SuggestedConnections organizations={organizations} />
+      <RecommendedFollows organizations={organizations} people={people} />
       <UpcomingEvents events={events} />
     </>
   );
@@ -269,14 +328,16 @@ function FeedRightPanels({
 /** Mounts the Figma right column into the AppShell 3-col grid. Renders nothing inline. */
 export function FeedRightColumn({
   organizations,
+  people = [],
   events,
 }: {
   organizations: SuggestedOrg[];
+  people?: SuggestedPerson[];
   events: CalendarEvent[];
 }) {
   const panels = useMemo(
-    () => <FeedRightPanels organizations={organizations} events={events} />,
-    [organizations, events]
+    () => <FeedRightPanels organizations={organizations} people={people} events={events} />,
+    [organizations, people, events]
   );
   useRightSidebar(panels);
   return null;

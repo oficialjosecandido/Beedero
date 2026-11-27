@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { ArrowRight } from "lucide-react";
+import { useActionState, useState, type ReactNode } from "react";
 
 import { useActionToast } from "@/lib/use-action-toast";
 import type { OnboardingState } from "@/lib/types";
@@ -8,12 +9,45 @@ import type { OnboardingState } from "@/lib/types";
 import { saveIdentityAction } from "./actions";
 
 /**
- * Step 1 of §6.3 — "Quem és: nome, handle, cidade, frase curta sobre ti".
+ * The Figma's field: a black label, a bordered white box that takes the focus
+ * ring as a whole (so a prefix sitting inside it looks like part of the
+ * control), and helper text underneath.
+ */
+function Field({
+  label,
+  helper,
+  prefix,
+  children,
+}: {
+  label: ReactNode;
+  helper?: ReactNode;
+  prefix?: string;
+  children: ReactNode;
+}) {
+  return (
+    <label className="block">
+      <span className="mb-2 block text-sm font-black text-beedero-black">{label}</span>
+      <span className="flex h-13 items-center rounded-2xl border border-black/15 bg-white px-4 transition focus-within:border-black focus-within:ring-4 focus-within:ring-beedero-yellow/35">
+        {prefix && <span className="shrink-0 text-sm font-semibold text-black/40">{prefix}</span>}
+        {children}
+      </span>
+      {helper && <span className="mt-2 block text-xs leading-5 text-black/45">{helper}</span>}
+    </label>
+  );
+}
+
+const inputClass =
+  "h-full min-w-0 flex-1 bg-transparent text-[15px] font-semibold text-black outline-none placeholder:text-black/25 read-only:text-black/45";
+
+/**
+ * The only onboarding screen — name, handle, city, optional headline.
  *
  * The handle is shown as the address it will become (`beedero.com/p/<handle>`)
- * rather than as a bare field, because that is the only thing that explains why
- * it matters and why it is being asked now. Once onboarding is done it is
- * locked (accounts/onboarding.py), so this is the one screen that offers it.
+ * rather than as a bare field. Once onboarding is done it is locked
+ * (accounts/onboarding.py), so this is the one screen that offers it.
+ *
+ * There is no email field, unlike the Figma: by the time anyone reaches this
+ * screen they have already signed in with a confirmed address.
  */
 export function IdentityForm({ state }: { state: OnboardingState }) {
   const [error, action, pending] = useActionState(saveIdentityAction, null);
@@ -24,93 +58,113 @@ export function IdentityForm({ state }: { state: OnboardingState }) {
   const nameLocked = Boolean(state.full_name);
 
   return (
-    <form action={action} className="flex flex-col gap-5">
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-beedero-black">Your name</span>
-        <input
-          name="full_name"
-          defaultValue={state.full_name}
-          required
-          maxLength={200}
-          readOnly={nameLocked}
-          autoComplete="name"
-          className="rounded-xl border-2 border-beedero-border bg-beedero-white px-3 py-2.5 text-sm read-only:bg-zinc-50 read-only:text-zinc-500"
-        />
-        {nameLocked && (
-          <span className="text-xs text-zinc-500">
-            Your name is what confirmed roles and verifications were issued against, so it
-            can&apos;t be changed here.
-          </span>
-        )}
-      </label>
+    <form action={action}>
+      <div className="grid gap-5">
+        <Field
+          label="Your name"
+          helper={
+            nameLocked
+              ? "Your name is what confirmed roles and verifications were issued against, so it can’t be changed here."
+              : undefined
+          }
+        >
+          <input
+            name="full_name"
+            defaultValue={state.full_name}
+            required
+            maxLength={200}
+            readOnly={nameLocked}
+            autoComplete="name"
+            placeholder="e.g. Joana Martins"
+            className={inputClass}
+          />
+        </Field>
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-beedero-black">Your public address</span>
-        <span className="flex items-center overflow-hidden rounded-xl border-2 border-beedero-border bg-beedero-white">
-          <span className="shrink-0 px-3 py-2.5 text-sm text-zinc-500">beedero.com/p/</span>
+        <Field
+          label="Public address"
+          prefix="beedero.com/p/"
+          helper={
+            state.handle_locked
+              ? "People may already have this link, so it stays as it is."
+              : "Lowercase letters and numbers only. This is the last time you can change it."
+          }
+        >
           <input
             name="handle"
             value={handle}
-            onChange={(event) => setHandle(event.target.value.toLowerCase())}
+            // Narrower than the Figma's, which also allowed hyphens: the
+            // backend's rule is ^[a-z0-9]{1,50}$ (beedero/handles.py), so
+            // anything else is stripped as it is typed rather than rejected
+            // after a round trip.
+            onChange={(event) =>
+              setHandle(event.target.value.toLowerCase().replace(/[^a-z0-9]/g, ""))
+            }
             readOnly={state.handle_locked}
             maxLength={50}
             inputMode="text"
             autoCapitalize="none"
+            autoComplete="username"
             spellCheck={false}
-            className="w-full border-0 py-2.5 pr-3 text-sm focus:outline-none read-only:text-zinc-500"
+            placeholder="joanamartins"
+            className={inputClass}
           />
-        </span>
-        <span className="text-xs text-zinc-500">
-          {state.handle_locked
-            ? "People may already have this link, so it stays as it is."
-            : "Lowercase letters and numbers. This is the last time you can change it."}
-        </span>
-      </label>
+        </Field>
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-beedero-black">Your base city</span>
-        <input
-          name="city"
-          defaultValue={state.city}
-          required
-          maxLength={80}
-          placeholder="Lisboa"
-          autoComplete="address-level2"
-          className="rounded-xl border-2 border-beedero-border bg-beedero-white px-3 py-2.5 text-sm"
-        />
-        {/* §6.1: "Declarada no onboarding, nunca deduzida do IP." Saying so is
-            also the honest answer to "why are you asking me this?". */}
-        <span className="text-xs text-zinc-500">
-          Used for suggestions and local filters. We never guess it from your connection.
-        </span>
-      </label>
+        <Field
+          label="Your city"
+          // §6.1: "Declarada no onboarding, nunca deduzida do IP." Saying so is
+          // also the honest answer to "why are you asking me this?".
+          helper="Used for local filters and discovery. We never guess it from your connection."
+        >
+          <input
+            name="city"
+            defaultValue={state.city}
+            required
+            maxLength={80}
+            placeholder="Lisboa"
+            autoComplete="address-level2"
+            className={inputClass}
+          />
+        </Field>
 
-      <label className="flex flex-col gap-1.5">
-        <span className="text-sm font-semibold text-beedero-black">
-          One line about you <span className="font-normal text-zinc-500">(optional)</span>
-        </span>
-        <input
-          name="headline"
-          defaultValue={state.headline}
-          maxLength={200}
-          placeholder="Backend engineer, ex-WaveRent"
-          className="rounded-xl border-2 border-beedero-border bg-beedero-white px-3 py-2.5 text-sm"
-        />
-      </label>
+        <Field
+          label={
+            <>
+              One line about you <span className="font-semibold text-black/40">(optional)</span>
+            </>
+          }
+        >
+          <input
+            name="headline"
+            defaultValue={state.headline}
+            maxLength={200}
+            placeholder="Backend engineer, ex-WaveRent"
+            className={inputClass}
+          />
+        </Field>
+      </div>
 
       {error && (
-        <p role="alert" className="text-sm font-medium text-danger-strong">
+        <p
+          role="alert"
+          className="mt-5 rounded-xl bg-danger-surface px-4 py-3 text-sm font-bold text-danger-strong"
+        >
           {error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="self-start rounded-xl bg-beedero-black px-5 py-2.5 text-sm font-bold text-beedero-yellow transition hover:bg-beedero-yellow hover:text-beedero-black disabled:opacity-60"
-      >
-        {pending ? "Saving…" : "Continue"}
-      </button>
+      <div className="mt-8 flex justify-end border-t border-black/10 pt-6">
+        <button
+          type="submit"
+          disabled={pending}
+          className="group flex items-center gap-3 rounded-full bg-beedero-black py-3 pl-6 pr-3 text-sm font-black text-white transition hover:bg-[#292b27] focus:outline-none focus:ring-4 focus:ring-beedero-yellow disabled:opacity-60"
+        >
+          {pending ? "Creating your profile…" : "Create my profile"}
+          <span className="grid size-8 place-items-center rounded-full bg-beedero-yellow text-beedero-black transition group-hover:translate-x-0.5">
+            <ArrowRight size={16} strokeWidth={2.5} aria-hidden />
+          </span>
+        </button>
+      </div>
     </form>
   );
 }

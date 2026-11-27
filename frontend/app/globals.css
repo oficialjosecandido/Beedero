@@ -36,6 +36,9 @@
   --color-danger: #dc2626;
   --color-danger-strong: #b91c1c;
   --color-danger-surface: #fef2f2;
+  /* --color-danger on the dark app surfaces is ≈3.2:1, under AA for body
+     text. This is the same red lightened until it clears 4.5:1 there. */
+  --color-danger-bright: #f87171;
   --color-success: #059669;
   --color-success-strong: #047857;
   --color-success-surface: #ecfdf5;
@@ -72,6 +75,7 @@
   --color-danger: var(--color-danger);
   --color-danger-strong: var(--color-danger-strong);
   --color-danger-surface: var(--color-danger-surface);
+  --color-danger-bright: var(--color-danger-bright);
   --color-success: var(--color-success);
   --color-success-strong: var(--color-success-strong);
   --color-success-surface: var(--color-success-surface);
