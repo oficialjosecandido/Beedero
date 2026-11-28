@@ -20,6 +20,7 @@ from .serializers import (
     InterestSerializer,
     OutcomeSerializer,
     builder_card,
+    candidate_summary,
     match_summary,
 )
 
@@ -66,7 +67,7 @@ def _as_dict(profile: BuilderProfile) -> dict:
         for field in (
             "is_active",
             "adult_confirmed",
-            "primary_strength",
+            "strengths",
             "looking_for",
             "commitment",
             "sectors",
@@ -83,18 +84,17 @@ class DeckView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get(self, request):
+        # Discover is open to every signed-in user. `active` only gates whether
+        # they can say Interested (needs their own live opportunity).
         profile = services.get_or_create_profile(request.user)
-        if not profile.is_active:
-            return Response(
-                {
-                    "active": False,
-                    "daily_limit": DAILY_LIMIT,
-                    "cards": [],
-                    "detail": "Turn on co-founder matching to see builders.",
-                }
-            )
         cards = [builder_card(builder) for builder in daily_deck(request.user)]
-        return Response({"active": True, "daily_limit": DAILY_LIMIT, "cards": cards})
+        return Response(
+            {
+                "active": bool(profile.is_active and profile.is_complete),
+                "daily_limit": DAILY_LIMIT,
+                "cards": cards,
+            }
+        )
 
 
 class InterestView(APIView):
@@ -126,6 +126,16 @@ class MatchListView(APIView):
     def get(self, request):
         matches = services.matches_for(request.user)
         return Response({"results": [match_summary(m, request.user) for m in matches]})
+
+
+class CandidateListView(APIView):
+    """GET /api/cofounder/candidates/ — people who said Interested on my card."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        candidates = services.candidates_for(request.user)
+        return Response({"results": [candidate_summary(item) for item in candidates]})
 
 
 class MatchOutcomeView(APIView):

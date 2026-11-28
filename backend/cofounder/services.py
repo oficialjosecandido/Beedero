@@ -86,12 +86,8 @@ def density_status(user) -> dict:
 
 
 def activate_profile(profile: BuilderProfile) -> None:
-    """Opting in is only meaningful once there's a card worth showing and the
-    18+ confirmation is on record (doc §7)."""
-    if not profile.adult_confirmed:
-        raise ValidationError(
-            {"adult_confirmed": "You must confirm you're 18 or over to use co-founder matching."}
-        )
+    """Opting in is only meaningful once there's a card worth showing.
+    Age is covered by the account Terms, not a separate form checkbox."""
     if not profile.is_complete:
         raise ValidationError(
             {
@@ -187,6 +183,34 @@ def matches_for(user):
             "user_a__builder",
             "user_b__builder",
             "org",
+        )
+        .order_by("-created_at")
+    )
+
+
+def candidates_for(user):
+    """People who said Interested on my opportunity, waiting for my reply.
+
+    One-sided yes only — mutual interest is already a match, and a Pass from
+    me drops them off this list.
+    """
+    from django.db.models import Q
+
+    matched_ids = set()
+    for match in CofounderMatch.objects.filter(Q(user_a=user) | Q(user_b=user)):
+        matched_ids.add(match.user_b_id if match.user_a_id == user.id else match.user_a_id)
+
+    decided_ids = set(
+        CofounderInterest.objects.filter(actor=user).values_list("target_id", flat=True)
+    )
+
+    return list(
+        CofounderInterest.objects.filter(target=user, liked=True)
+        .exclude(actor_id__in=matched_ids | decided_ids)
+        .select_related(
+            "actor",
+            "actor__investorprofile",
+            "actor__builder",
         )
         .order_by("-created_at")
     )

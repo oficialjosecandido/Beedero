@@ -2,8 +2,6 @@
  * are deliberately plain: this is a working partnership, not a personality
  * quiz. */
 
-import { SECTOR_OPTIONS } from "@/lib/org-filters";
-
 export const STRENGTH_OPTIONS = [
   { value: "technical", label: "Technical", description: "You build the thing" },
   { value: "business", label: "Business", description: "Sales, fundraising, operations" },
@@ -13,21 +11,13 @@ export const STRENGTH_OPTIONS = [
 ] as const;
 
 export const COMMITMENT_OPTIONS = [
-  {
-    value: "exploring",
-    label: "Exploring ideas",
-    description: "Talking to people, nothing full-time yet",
-  },
-  {
-    value: "nights",
-    label: "Nights & weekends",
-    description: "Building alongside a job",
-  },
-  {
-    value: "full_time",
-    label: "Full-time",
-    description: "All in, or ready to be",
-  },
+  { value: "10h", label: "10h/w" },
+  { value: "20h", label: "20h/w" },
+  { value: "30h", label: "30h/w" },
+  { value: "40h", label: "40h/w" },
+  { value: "50h", label: "50h/w" },
+  { value: "60h", label: "60h/w" },
+  { value: "discuss", label: "To be discussed" },
 ] as const;
 
 /** The three prompts on the card (doc §1). Order matters — it's the order
@@ -55,7 +45,7 @@ export const PROMPT_MAX_LENGTH = 280;
 export type BuilderProfile = {
   is_active: boolean;
   adult_confirmed: boolean;
-  primary_strength: string;
+  strengths: string[];
   looking_for: string[];
   commitment: string;
   sectors: string[];
@@ -77,6 +67,9 @@ export type BuilderCard = {
   is_verified: boolean;
   country: string;
   skills: string[];
+  strengths: string[];
+  strength_labels: string[];
+  /** First strength — kept for filters that still key off a single value. */
   primary_strength: string;
   primary_strength_label: string;
   looking_for: string[];
@@ -96,6 +89,13 @@ export type CofounderMatch = {
   conversation_id: number | null;
   org: { slug: string; name: string } | null;
   created_at: string;
+};
+
+/** Someone who said Interested on my opportunity (one-sided, awaiting my reply). */
+export type CofounderCandidate = {
+  id: number;
+  interested_at: string;
+  other: BuilderCard;
 };
 
 export type CofounderStatus = {
@@ -133,7 +133,6 @@ export function cardTint(id: number): string {
 export type DeckFilters = {
   strength: string;
   country: string;
-  sector: string;
   stage: string;
   commitment: string;
 };
@@ -141,7 +140,6 @@ export type DeckFilters = {
 export const EMPTY_DECK_FILTERS: DeckFilters = {
   strength: "",
   country: "",
-  sector: "",
   stage: "",
   commitment: "",
 };
@@ -151,7 +149,6 @@ export const DECK_FILTER_KEYS = Object.keys(EMPTY_DECK_FILTERS) as (keyof DeckFi
 export const DECK_FILTER_LABELS: Record<keyof DeckFilters, string> = {
   strength: "Expertise",
   country: "Location",
-  sector: "Industry",
   stage: "Stage",
   commitment: "Commitment",
 };
@@ -169,9 +166,13 @@ function cardStage(card: BuilderCard): string {
 }
 
 export function matchesDeckFilters(card: BuilderCard, filters: DeckFilters): boolean {
-  if (filters.strength && card.primary_strength !== filters.strength) return false;
+  if (
+    filters.strength &&
+    !(card.strengths?.length ? card.strengths : [card.primary_strength]).includes(filters.strength)
+  ) {
+    return false;
+  }
   if (filters.country && card.country !== filters.country) return false;
-  if (filters.sector && !(card.sectors ?? []).includes(filters.sector)) return false;
   if (filters.stage && cardStage(card) !== filters.stage) return false;
   if (filters.commitment && card.commitment !== filters.commitment) return false;
   return true;
@@ -190,16 +191,14 @@ export function deckFilterOptions(cards: BuilderCard[]): Record<keyof DeckFilter
 
   return {
     strength: collect(
-      cards.map((card) => card.primary_strength),
+      cards.flatMap((card) =>
+        card.strengths?.length ? card.strengths : card.primary_strength ? [card.primary_strength] : [],
+      ),
       strengthLabel,
     ),
     country: collect(
       cards.map((card) => card.country),
       (value) => value,
-    ),
-    sector: collect(
-      cards.flatMap((card) => card.sectors ?? []),
-      sectorLabel,
     ),
     stage: collect(
       cards.map(cardStage),
@@ -210,11 +209,4 @@ export function deckFilterOptions(cards: BuilderCard[]): Record<keyof DeckFilter
       commitmentLabel,
     ),
   };
-}
-
-/** Sectors are the same vocabulary organizations use — a builder's sectors
- * and an org's sector have to mean the same thing for the match to lead
- * anywhere. */
-export function sectorLabel(value: string): string {
-  return SECTOR_OPTIONS.find((option) => option.value === value)?.label ?? value;
 }

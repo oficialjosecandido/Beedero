@@ -62,6 +62,10 @@ export function PersonProfileActions({
       }
       setSent(true);
       setShowNote(false);
+      // A note opens the Messages thread immediately — take them there.
+      if (note.trim()) {
+        router.push("/messages");
+      }
     });
   }
 

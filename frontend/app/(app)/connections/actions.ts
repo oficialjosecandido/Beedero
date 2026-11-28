@@ -71,6 +71,8 @@ export async function sendConnectionRequestAction(
   }
   revalidatePath("/connections");
   revalidatePath("/network");
+  revalidatePath("/messages");
+  revalidatePath("/feed");
   return { ok: true };
 }
 

@@ -36,9 +36,13 @@ class BuilderProfile(models.Model):
     (doc §6: "skills reutilizadas do perfil pessoal, não repetir")."""
 
     class Commitment(models.TextChoices):
-        EXPLORING = "exploring", "Exploring ideas"
-        NIGHTS_WEEKENDS = "nights", "Nights & weekends"
-        FULL_TIME = "full_time", "Full-time"
+        H10 = "10h", "10h/w"
+        H20 = "20h", "20h/w"
+        H30 = "30h", "30h/w"
+        H40 = "40h", "40h/w"
+        H50 = "50h", "50h/w"
+        H60 = "60h", "60h/w"
+        DISCUSS = "discuss", "To be discussed"
 
     user = models.OneToOneField(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="builder"
@@ -53,10 +57,8 @@ class BuilderProfile(models.Model):
     # carries age, and enforced as a precondition of is_active.
     adult_confirmed = models.BooleanField(default=False)
 
-    # What the builder brings.
-    primary_strength = models.CharField(
-        max_length=20, choices=Strength.choices, blank=True, default=""
-    )
+    # What the builder brings — multi-select, same vocabulary as looking_for.
+    strengths = models.JSONField(default=list, blank=True)
     # What they're looking for — JSONField rather than ArrayField for the
     # same reason as AdvisorProfile.expertise: Postgres-only types keep the
     # models tied to one backend for no gain at this size.
@@ -70,7 +72,7 @@ class BuilderProfile(models.Model):
 
     sectors = models.JSONField(default=list, blank=True)  # same values as Organization.sector
     has_idea = models.BooleanField(default=False)
-    idea_pitch = models.CharField(max_length=280, blank=True, default="")
+    idea_pitch = models.CharField(max_length=1000, blank=True, default="")
 
     prompts = models.JSONField(default=dict, blank=True)  # see PROMPT_KEYS
 
@@ -78,7 +80,7 @@ class BuilderProfile(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
-        indexes = [models.Index(fields=["is_active", "primary_strength"])]
+        indexes = [models.Index(fields=["is_active"])]
 
     def __str__(self):
         return f"BuilderProfile({self.user_id})"
@@ -86,7 +88,7 @@ class BuilderProfile(models.Model):
     @property
     def is_complete(self) -> bool:
         """The minimum a card needs to be worth showing anyone."""
-        return bool(self.primary_strength and self.commitment and self.looking_for)
+        return bool(self.strengths and self.commitment and self.looking_for)
 
 
 class CofounderInterest(models.Model):

@@ -92,19 +92,30 @@ def _eligible_candidates(user, me: BuilderProfile):
         .exclude(user_id__in=[*decided, *blocked, user.id])
         .select_related("user", "user__investorprofile")
     )
-    if me.looking_for:
-        qs = qs.filter(primary_strength__in=me.looking_for)
 
+    my_looking = set(me.looking_for or [])
+    my_strengths = set(me.strengths or [])
     candidates = [c for c in qs.order_by("-updated_at")[:CANDIDATE_POOL] if c.is_complete]
-    if me.primary_strength:
-        candidates = [c for c in candidates if me.primary_strength in (c.looking_for or [])]
+    if my_looking:
+        candidates = [
+            c for c in candidates if my_looking.intersection(c.strengths or [])
+        ]
+    if my_strengths:
+        candidates = [
+            c for c in candidates if my_strengths.intersection(c.looking_for or [])
+        ]
     return candidates
 
 
 def build_deck(user) -> list[BuilderProfile]:
-    """Today's ranked candidates, ignoring the cache."""
+    """Today's ranked candidates, ignoring the cache.
+
+    Discover is open without opting in: complementarity filters only apply
+    once the viewer has strengths / looking_for filled in. Anyone can browse
+    live opportunities; saying Interested still requires their own card.
+    """
     me = getattr(user, "builder", None)
-    if me is None or not me.is_active or not me.is_complete:
+    if me is None:
         return []
 
     candidates = _eligible_candidates(user, me)

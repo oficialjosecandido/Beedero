@@ -52,13 +52,16 @@ def make_user(name, *, country="PT", verified=False):
 
 
 def make_builder(user, *, strength=Strength.TECHNICAL, looking_for=("business",), **kwargs):
+    strengths = kwargs.pop("strengths", None)
+    if strengths is None:
+        strengths = [strength] if strength else []
     return BuilderProfile.objects.create(
         user=user,
         is_active=kwargs.pop("is_active", True),
         adult_confirmed=True,
-        primary_strength=strength,
+        strengths=list(strengths),
         looking_for=list(looking_for),
-        commitment=kwargs.pop("commitment", BuilderProfile.Commitment.FULL_TIME),
+        commitment=kwargs.pop("commitment", BuilderProfile.Commitment.H40),
         **kwargs,
     )
 
@@ -225,11 +228,11 @@ def test_deck_is_stable_within_the_day_but_drops_decided_cards(alice, bob, carol
 
 
 @pytest.mark.django_db
-def test_deck_is_empty_for_someone_who_has_not_opted_in(alice, bob):
+def test_deck_still_shows_builders_when_viewer_has_not_opted_in(alice, bob):
     make_builder(alice, is_active=False)
     make_builder(bob, strength=Strength.BUSINESS, looking_for=["technical"])
 
-    assert build_deck(alice) == []
+    assert [b.user_id for b in build_deck(alice)] == [bob.id]
 
 
 # --- outcomes & the mother metric ------------------------------------------
@@ -361,34 +364,15 @@ def test_cannot_go_live_with_an_incomplete_card(api, alice):
 
 
 @pytest.mark.django_db
-def test_cannot_go_live_without_confirming_18_plus(api, alice):
-    api.force_authenticate(alice)
-    res = api.patch(
-        "/api/cofounder/profile/",
-        {
-            "is_active": True,
-            "primary_strength": "technical",
-            "looking_for": ["business"],
-            "commitment": "full_time",
-        },
-        format="json",
-    )
-
-    assert res.status_code == 400
-    assert "adult_confirmed" in res.data
-
-
-@pytest.mark.django_db
 def test_profile_update_goes_live_when_complete(api, alice):
     api.force_authenticate(alice)
     res = api.patch(
         "/api/cofounder/profile/",
         {
             "is_active": True,
-            "adult_confirmed": True,
-            "primary_strength": "technical",
+            "strengths": ["technical", "product"],
             "looking_for": ["business", "nonsense"],
-            "commitment": "full_time",
+            "commitment": "40h",
             "prompts": {"why_building": "Because it needs to exist.", "junk": "dropped"},
         },
         format="json",
@@ -396,12 +380,13 @@ def test_profile_update_goes_live_when_complete(api, alice):
 
     assert res.status_code == 200
     assert res.data["is_active"] is True
+    assert res.data["strengths"] == ["technical", "product"]
     assert res.data["looking_for"] == ["business"]
     assert res.data["prompts"] == {"why_building": "Because it needs to exist."}
 
 
 @pytest.mark.django_db
-def test_deck_endpoint_tells_an_opted_out_user_to_opt_in(api, alice, bob):
+def test_deck_endpoint_lets_anyone_discover_without_opting_in(api, alice, bob):
     make_builder(bob, strength=Strength.BUSINESS, looking_for=["technical"])
     api.force_authenticate(alice)
 
@@ -409,7 +394,7 @@ def test_deck_endpoint_tells_an_opted_out_user_to_opt_in(api, alice, bob):
 
     assert res.status_code == 200
     assert res.data["active"] is False
-    assert res.data["cards"] == []
+    assert [card["id"] for card in res.data["cards"]] == [bob.id]
 
 
 @pytest.mark.django_db
@@ -433,7 +418,7 @@ def test_deck_endpoint_shows_credibility_on_the_card(api, alice, db):
     assert card["is_verified"] is True
     assert card["skills"] == ["Sales", "Ops"]
     assert card["prompts"] == {"superpower": "Shipping"}
-    assert card["commitment_label"] == "Full-time"
+    assert card["commitment_label"] == "40h/w"
 
 
 @pytest.mark.django_db
@@ -450,6 +435,26 @@ def test_interest_endpoint_reports_the_match(api, alice, bob):
     assert res.status_code == 201
     assert res.data["matched"] is True
     assert res.data["match"]["conversation_id"] is not None
+
+
+@pytest.mark.django_db
+def test_candidates_endpoint_lists_people_who_liked_my_opportunity(api, alice, bob, carol):
+    make_builder(alice)
+    make_builder(bob, strength=Strength.BUSINESS, looking_for=["technical"])
+    make_builder(carol, strength=Strength.PRODUCT, looking_for=["technical"])
+    record_interest(bob, alice, True)
+    record_interest(carol, alice, False)
+
+    api.force_authenticate(alice)
+    res = api.get("/api/cofounder/candidates/")
+
+    assert res.status_code == 200
+    assert [item["other"]["id"] for item in res.data["results"]] == [bob.id]
+
+    # Reciprocating turns the candidate into a match and clears the list.
+    record_interest(alice, bob, True)
+    res = api.get("/api/cofounder/candidates/")
+    assert res.data["results"] == []
 
 
 @pytest.mark.django_db

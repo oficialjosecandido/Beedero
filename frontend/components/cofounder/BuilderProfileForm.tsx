@@ -6,14 +6,12 @@ import { updateBuilderProfileAction } from "@/app/(app)/cofounder/actions";
 import { cfButtonPrimary, cfControl } from "@/components/cofounder/styles";
 import {
   COMMITMENT_OPTIONS,
-  PROMPT_FIELDS,
-  PROMPT_MAX_LENGTH,
   STRENGTH_OPTIONS,
   type BuilderProfile,
-  type CofounderStatus,
 } from "@/lib/cofounder-options";
-import { SECTOR_OPTIONS } from "@/lib/org-filters";
 import { useActionToast } from "@/lib/use-action-toast";
+
+const IDEA_MAX_LENGTH = 1000;
 
 const fieldsetClass = "rounded-xl border border-white/15 p-4";
 const legendClass = "px-1 text-sm font-bold";
@@ -65,11 +63,9 @@ function OptionFieldset({
 
 export function BuilderProfileForm({
   profile,
-  status,
   isCreate = false,
 }: {
   profile: BuilderProfile | null;
-  status: CofounderStatus | null;
   /** First-time setup — each person gets one opportunity, then edits it. */
   isCreate?: boolean;
 }) {
@@ -79,7 +75,6 @@ export function BuilderProfileForm({
   });
 
   const [isActive, setIsActive] = useState(Boolean(profile?.is_active));
-  const [hasIdea, setHasIdea] = useState(Boolean(profile?.has_idea));
 
   return (
     <form
@@ -116,11 +111,11 @@ export function BuilderProfileForm({
 
         <OptionFieldset
           legend="What you bring"
-          hint="Pick the one you'd be hired for."
-          name="primary_strength"
-          type="radio"
+          hint="Pick everything you'd be hired for."
+          name="strengths"
+          type="checkbox"
           options={STRENGTH_OPTIONS}
-          selected={profile?.primary_strength ? [profile.primary_strength] : []}
+          selected={profile?.strengths ?? []}
         />
 
         <OptionFieldset
@@ -140,84 +135,17 @@ export function BuilderProfileForm({
           selected={profile?.commitment ? [profile.commitment] : []}
         />
 
-        <OptionFieldset
-          legend="Sectors you care about"
-          hint="Optional — overlap nudges someone up your deck, it never filters them out."
-          name="sectors"
-          type="checkbox"
-          options={SECTOR_OPTIONS}
-          selected={profile?.sectors ?? []}
-        />
-
-        <fieldset className={fieldsetClass}>
-          <legend className={legendClass}>An idea already?</legend>
-          <label className="mt-2 flex cursor-pointer items-center gap-2 text-sm text-slate-200">
-            <input
-              type="checkbox"
-              name="has_idea"
-              defaultChecked={hasIdea}
-              onChange={(event) => setHasIdea(event.target.checked)}
-              className="size-4 rounded accent-beedero-yellow"
-            />
-            I&apos;m already working on something
-          </label>
-          {hasIdea && (
-            <label className="mt-3 flex flex-col gap-1.5 text-sm font-bold">
-              In one or two sentences
-              <textarea
-                name="idea_pitch"
-                rows={2}
-                maxLength={280}
-                defaultValue={profile?.idea_pitch ?? ""}
-                placeholder="What you're building and who it's for."
-                className={cfControl}
-              />
-            </label>
-          )}
-        </fieldset>
-
-        <fieldset className={fieldsetClass}>
-          <legend className={legendClass}>Three questions</legend>
-          <p className={hintClass}>This is the part people actually read. Write like you talk.</p>
-          <div className="mt-3 flex flex-col gap-4">
-            {PROMPT_FIELDS.map((field) => (
-              <label key={field.key} className="flex flex-col gap-1.5 text-sm font-bold">
-                {field.label}
-                <textarea
-                  name={`prompt_${field.key}`}
-                  rows={3}
-                  maxLength={PROMPT_MAX_LENGTH}
-                  defaultValue={profile?.prompts?.[field.key] ?? ""}
-                  placeholder={field.placeholder}
-                  className={cfControl}
-                />
-              </label>
-            ))}
-          </div>
-        </fieldset>
-
-        <label className={checkRowClass}>
-          <input
-            type="checkbox"
-            name="adult_confirmed"
-            defaultChecked={Boolean(profile?.adult_confirmed)}
-            className={boxClass}
+        <label className="flex flex-col gap-1.5 text-sm font-bold">
+          Describe your idea
+          <textarea
+            name="idea_pitch"
+            rows={5}
+            maxLength={IDEA_MAX_LENGTH}
+            defaultValue={profile?.idea_pitch ?? ""}
+            placeholder="What you're building, who it's for, and why it matters."
+            className={cfControl}
           />
-          <span className="min-w-0">
-            <span className="block text-sm font-bold">I&apos;m 18 or over</span>
-            <span className="block text-xs text-slate-300">
-              Required by the Terms for person-to-person matching.
-            </span>
-          </span>
         </label>
-
-        {status && !status.gate_met && (
-          <p className="rounded-xl border border-white/10 bg-white/[0.03] px-4 py-3 text-xs leading-5 text-slate-300">
-            Co-founder matching is still early{status.market ? ` in ${status.market}` : ""} —{" "}
-            {status.active_builders} of {status.threshold} builders so far. You can use it now; it
-            just gets considerably better as more people join.
-          </p>
-        )}
       </div>
 
       <div className="border-t border-white/10 bg-white/[0.02] px-6 py-4">

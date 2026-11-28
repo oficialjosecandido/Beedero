@@ -1,9 +1,9 @@
 """No open messaging between strangers, no exceptions (doc: "sem exceções —
 nem investidores verificados"). First contact is always a connection
-request with an optional note; accepting one both creates the Connection
-and opens the conversation with the note as the first message. Mirrors
-messaging/services.py's plain-function, @transaction.atomic-on-writes
-convention."""
+request with an optional note. When a note is sent, it opens the thread
+immediately so both people see it in Messages; further replies still wait
+for accept (`can_message_directly`). Mirrors messaging/services.py's
+plain-function, @transaction.atomic-on-writes convention."""
 
 import logging
 from datetime import timedelta
@@ -15,6 +15,7 @@ from django.utils import timezone
 from rest_framework.exceptions import PermissionDenied, ValidationError
 
 from beedero.ratelimit import enforce_rate_limit
+from messaging.models import Message
 from messaging.services import get_or_create_conversation, is_blocked, send_message
 from notifications.models import Notification
 from notifications.services import notify
@@ -167,9 +168,17 @@ def send_request(requester, recipient, note="") -> ConnectionRequest:
     # orgs/create_flow.py::create_organization) so a uniq_pending_connection_request
     # collision only unwinds this insert instead of poisoning the request's
     # outer transaction.
+    cleaned_note = (note or "").strip()
     try:
         with transaction.atomic():
-            request = ConnectionRequest.objects.create(requester=requester, recipient=recipient, note=note)
+            request = ConnectionRequest.objects.create(
+                requester=requester, recipient=recipient, note=cleaned_note
+            )
+            # A note opens the thread immediately so Ask to connect shows up in
+            # Messages for both people. Further replies still need accept.
+            if cleaned_note:
+                conversation = get_or_create_conversation(requester, recipient)
+                send_message(conversation, requester, cleaned_note, notify_recipient=False)
     except IntegrityError:
         logger.warning(
             "Duplicate connection request race: requester=%s recipient=%s", requester.id, recipient.id
@@ -180,17 +189,20 @@ def send_request(requester, recipient, note="") -> ConnectionRequest:
         kind=Notification.Kind.CONNECTION_REQUEST,
         aggregate_key=f"connection_request:{request.id}",
         title="New connection request",
-        body=f"{_display_name(requester)} wants to connect with you.",
-        link="/connections",
+        body=(
+            f"{_display_name(requester)}: {cleaned_note}"
+            if cleaned_note
+            else f"{_display_name(requester)} wants to connect with you."
+        ),
+        link="/messages" if cleaned_note else "/connections",
     )
     return request
 
 
 @transaction.atomic
 def accept_request(req: ConnectionRequest, by):
-    """Returns (connection, conversation). A direct-message thread is always
-    opened on accept; if the request carried a note, it becomes the first
-    message."""
+    """Returns (connection, conversation). Opens the DM thread on accept; a
+    note already posted at send time is not duplicated."""
     if req.status != ConnectionRequest.Status.PENDING:
         raise ValidationError("This request is no longer pending.")
     if by.id != req.recipient_id:
@@ -205,11 +217,12 @@ def accept_request(req: ConnectionRequest, by):
 
     conversation = get_or_create_conversation(req.requester, req.recipient)
     if req.note:
-        # notify_recipient=False: `by` (the recipient) already read this note
-        # as part of the pending request they're accepting right now — the
-        # CONNECTION_ACCEPTED notification below is the only one req.requester
-        # needs, and a "new message" notification to `by` would be redundant.
-        send_message(conversation, req.requester, req.note, notify_recipient=False)
+        already = Message.objects.filter(
+            conversation=conversation, sender_id=req.requester_id, body=req.note
+        ).exists()
+        if not already:
+            # Legacy requests: note lived only on the request until accept.
+            send_message(conversation, req.requester, req.note, notify_recipient=False)
 
     notify(
         req.requester,
@@ -217,7 +230,7 @@ def accept_request(req: ConnectionRequest, by):
         aggregate_key=f"connection_accepted:{req.id}",
         title="Connection accepted",
         body=f"{_display_name(req.recipient)} accepted your connection request.",
-        link="/feed",
+        link="/messages",
     )
     return connection, conversation
 

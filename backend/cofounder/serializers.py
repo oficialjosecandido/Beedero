@@ -4,7 +4,14 @@ from accounts.models import InvestorProfile
 from accounts.skills import normalize_skills
 from connections.serializers import user_summary
 
-from .models import PROMPT_KEYS, PROMPT_MAX_LENGTH, BuilderProfile, CofounderMatch, Strength
+from .models import (
+    PROMPT_KEYS,
+    PROMPT_MAX_LENGTH,
+    BuilderProfile,
+    CofounderInterest,
+    CofounderMatch,
+    Strength,
+)
 
 MAX_SECTORS = 5
 SECTOR_MAX_LENGTH = 50
@@ -34,7 +41,7 @@ class BuilderProfileSerializer(serializers.ModelSerializer):
         fields = [
             "is_active",
             "adult_confirmed",
-            "primary_strength",
+            "strengths",
             "looking_for",
             "commitment",
             "sectors",
@@ -46,7 +53,7 @@ class BuilderProfileSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["updated_at"]
 
-    def validate_looking_for(self, value):
+    def _clean_strengths(self, value):
         if not isinstance(value, list):
             raise serializers.ValidationError("Expected a list.")
         valid = set(Strength.values)
@@ -54,6 +61,12 @@ class BuilderProfileSerializer(serializers.ModelSerializer):
         if not cleaned and value:
             raise serializers.ValidationError("Unknown option.")
         return cleaned
+
+    def validate_strengths(self, value):
+        return self._clean_strengths(value)
+
+    def validate_looking_for(self, value):
+        return self._clean_strengths(value)
 
     def validate_sectors(self, value):
         if not isinstance(value, list):
@@ -77,8 +90,11 @@ class BuilderProfileSerializer(serializers.ModelSerializer):
         return cleaned
 
     def validate(self, attrs):
-        has_idea = attrs.get("has_idea", getattr(self.instance, "has_idea", False))
-        if not has_idea:
+        if "idea_pitch" in attrs:
+            pitch = str(attrs.get("idea_pitch") or "").strip()
+            attrs["idea_pitch"] = pitch
+            attrs["has_idea"] = bool(pitch)
+        elif "has_idea" in attrs and not attrs["has_idea"]:
             attrs["idea_pitch"] = ""
         return attrs
 
@@ -113,9 +129,18 @@ def builder_card(builder: BuilderProfile) -> dict:
         "is_verified": bool(profile and profile.is_verified),
         "country": profile.country if profile else "",
         "skills": normalize_skills(profile.skills or []) if profile else [],
-        "primary_strength": builder.primary_strength,
+        "strengths": builder.strengths or [],
+        "strength_labels": [
+            Strength(value).label
+            for value in (builder.strengths or [])
+            if value in Strength.values
+        ],
+        # Back-compat for older clients / filters that still expect a single value.
+        "primary_strength": (builder.strengths or [""])[0] if builder.strengths else "",
         "primary_strength_label": (
-            Strength(builder.primary_strength).label if builder.primary_strength else ""
+            Strength(builder.strengths[0]).label
+            if builder.strengths and builder.strengths[0] in Strength.values
+            else ""
         ),
         "looking_for": builder.looking_for or [],
         "commitment": builder.commitment,
@@ -126,6 +151,17 @@ def builder_card(builder: BuilderProfile) -> dict:
         "has_idea": builder.has_idea,
         "idea_pitch": builder.idea_pitch,
         "prompts": builder.prompts or {},
+    }
+
+
+def candidate_summary(interest: CofounderInterest) -> dict:
+    """Someone who said Interested on the viewer's opportunity."""
+    actor = interest.actor
+    builder = getattr(actor, "builder", None)
+    return {
+        "id": interest.id,
+        "interested_at": interest.created_at.isoformat(),
+        "other": builder_card(builder) if builder else user_summary(actor),
     }
 
 

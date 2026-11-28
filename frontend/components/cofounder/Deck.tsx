@@ -52,21 +52,6 @@ export function Deck({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  if (!active) {
-    return (
-      <div className={cfEmpty}>
-        <h2 className="text-xl font-bold">You haven&apos;t opted in yet</h2>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-300">
-          Nobody sees you here until you turn this on, and you can turn it off at any time. Your
-          builder card is separate from your public profile.
-        </p>
-        <button type="button" onClick={onOpenCard} className={`${cfButtonPrimary} mt-5`}>
-          Create your co-founder opportunity
-        </button>
-      </div>
-    );
-  }
-
   const remaining = cards.filter(
     (card) => !decided.includes(card.id) && matchesDeckFilters(card, filters),
   );
@@ -75,6 +60,10 @@ export function Deck({
 
   function decide(liked: boolean) {
     if (!current || pending) return;
+    if (!active) {
+      setError("Create your co-founder opportunity to say Interested or Pass.");
+      return;
+    }
     startTransition(async () => {
       setError(null);
       const result = await recordInterestAction(current.id, liked);
@@ -136,13 +125,13 @@ export function Deck({
             </>
           ) : cards.length === 0 ? (
             <>
-              <h2 className="text-xl font-bold">No builders for you today</h2>
+              <h2 className="text-xl font-bold">No co-founder opportunities today</h2>
               <p className="mx-auto mt-3 max-w-md text-sm leading-6 text-slate-300">
-                The deck is drawn from people whose strengths fit yours and who are looking for what
-                you bring. Widen what you&apos;re looking for, or come back tomorrow.
+                Nobody with a live opportunity is available right now. Create yours so others can
+                find you, or check back tomorrow.
               </p>
-              <button type="button" onClick={onOpenCard} className={`${cfButton} mt-5`}>
-                Edit your opportunity
+              <button type="button" onClick={onOpenCard} className={`${cfButtonPrimary} mt-5`}>
+                Create your co-founder opportunity
               </button>
             </>
           ) : (
@@ -187,33 +176,46 @@ export function Deck({
 
       {error && <p className="mt-4 text-sm text-danger-bright">{error}</p>}
 
-      <div className="my-5 flex justify-center gap-4">
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => decide(false)}
-          className={cfPill}
-        >
-          <X className="size-5 shrink-0" aria-hidden />
-          Pass
-        </button>
-        {/* "Interested", not the design's "Accept": saying yes here starts
-            nothing on its own. Only a mutual yes opens a conversation. */}
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => decide(true)}
-          className={cfPillPrimary}
-        >
-          <Check className="size-5 shrink-0" aria-hidden />
-          {pending ? "Saving…" : "Interested"}
-        </button>
-      </div>
+      {!active ? (
+        <div className="my-5 rounded-xl border border-beedero-yellow/30 bg-beedero-yellow/5 px-5 py-4 text-center">
+          <p className="text-sm leading-6 text-slate-200">
+            Browse freely. Create your opportunity to say Interested or Pass.
+          </p>
+          <button type="button" onClick={onOpenCard} className={`${cfButtonPrimary} mt-4`}>
+            Create your co-founder opportunity
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="my-5 flex justify-center gap-4">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => decide(false)}
+              className={cfPill}
+            >
+              <X className="size-5 shrink-0" aria-hidden />
+              Pass
+            </button>
+            {/* "Interested", not the design's "Accept": saying yes here starts
+                nothing on its own. Only a mutual yes opens a conversation. */}
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => decide(true)}
+              className={cfPillPrimary}
+            >
+              <Check className="size-5 shrink-0" aria-hidden />
+              {pending ? "Saving…" : "Interested"}
+            </button>
+          </div>
 
-      <p className="text-xs leading-5 text-slate-300">
-        They&apos;re only told if you both say yes. A pass is private, and nothing is sent either
-        way until there&apos;s a match.
-      </p>
+          <p className="text-xs leading-5 text-slate-300">
+            They&apos;re only told if you both say yes. A pass is private, and nothing is sent either
+            way until there&apos;s a match.
+          </p>
+        </>
+      )}
 
       <div className="mt-4">
         <SafetyMenu

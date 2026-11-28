@@ -10,6 +10,7 @@ import {
   Building2,
   CircleUserRound,
   Handshake,
+  Menu,
   MessageCircle,
   Newspaper,
   Search,
@@ -100,6 +101,14 @@ const DESKTOP_NAV: NavItem[] = [
     Icon: Handshake,
   },
 ];
+
+/**
+ * The bottom bar fits five destinations on a phone; the sidebar holds eight.
+ * So `mobile: true` marks what gets a slot of its own, and everything else is
+ * reached through "More" — nothing in the sidebar is unreachable on a phone.
+ */
+const MOBILE_NAV = DESKTOP_NAV.filter((item) => item.mobile);
+const MOBILE_MORE = DESKTOP_NAV.filter((item) => !item.mobile);
 
 /**
  * The sidebar's org list has two sources and neither is reliable alone:
@@ -258,6 +267,20 @@ export function AppShell({ children, orgs = [] }: Props) {
     messages: messagesUnread,
   };
 
+  // The phone-only "More" sheet. Links inside it close it on click rather than
+  // on a pathname effect: tapping the link you are already on wouldn't change
+  // the pathname, and the sheet would stay open over the page.
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreActive = MOBILE_MORE.some((item) => item.match(pathname));
+  useEffect(() => {
+    if (!moreOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setMoreOpen(false);
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [moreOpen]);
+
   return (
     <div className="min-h-screen bg-app-bg text-[#f4f4f1]">
       <header className="sticky top-0 z-30 border-b border-white/10 bg-app-bg/95 px-4 backdrop-blur sm:px-6">
@@ -394,32 +417,97 @@ export function AppShell({ children, orgs = [] }: Props) {
         )}
       </div>
 
+      {moreOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          {/* Pointer affordance only — Escape and the close button cover the
+              keyboard, so this doesn't need to be reachable by tab. */}
+          <button
+            type="button"
+            tabIndex={-1}
+            aria-hidden="true"
+            onClick={() => setMoreOpen(false)}
+            className="absolute inset-0 bg-black/60"
+          />
+          <div
+            id="mobile-more"
+            className="absolute inset-x-0 bottom-0 max-h-[70dvh] overflow-y-auto border-t border-white/15 bg-[#171a20] pb-3 shadow-2xl"
+          >
+            <div className="flex items-center justify-between px-3 py-2">
+              <h2 className="px-1 text-[10px] font-black uppercase tracking-[0.18em] text-white/35">
+                More
+              </h2>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Close menu"
+                className="grid size-10 place-items-center text-white/60 hover:text-white"
+              >
+                <X size={18} strokeWidth={1.8} aria-hidden />
+              </button>
+            </div>
+            <nav className="grid gap-1" aria-label="More">
+              {MOBILE_MORE.map(({ label, href, match, Icon }) => {
+                const active = match(pathname);
+                return (
+                  <Link
+                    key={href}
+                    href={href}
+                    onClick={() => setMoreOpen(false)}
+                    className={navClass(active)}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    <Icon size={17} strokeWidth={1.8} aria-hidden />
+                    {label}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        </div>
+      )}
+
       <nav
-        className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-white/10 bg-app-bg/95 px-2 py-2 backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-30 grid border-t border-white/10 bg-app-bg/95 px-1 py-2 backdrop-blur lg:hidden"
+        // Even columns rather than `justify-around`, so adding to `MOBILE_NAV`
+        // can't push the last tab off a 320px screen. Inline because Tailwind
+        // only emits the `grid-cols-*` classes it can see in the source.
+        style={{ gridTemplateColumns: `repeat(${MOBILE_NAV.length + 1}, minmax(0, 1fr))` }}
         aria-label="Mobile"
       >
-        {DESKTOP_NAV.filter((item) => item.mobile).map(({ shortLabel, href, match, Icon, badgeKey }) => {
+        {MOBILE_NAV.map(({ shortLabel, href, match, Icon, badgeKey }) => {
           const active = match(pathname);
           const badge = badgeKey ? badges[badgeKey] : 0;
           return (
             <Link
               key={href}
               href={href}
-              className={`relative grid min-h-12 place-items-center gap-1 px-2 text-[10px] ${
+              className={`relative grid min-h-12 place-items-center gap-1 px-1 text-[10px] ${
                 active ? "text-beedero-yellow" : "text-white/55"
               }`}
               aria-current={active ? "page" : undefined}
             >
               <Icon size={18} strokeWidth={1.8} aria-hidden />
               {badge > 0 && (
-                <span className="absolute right-2 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-beedero-yellow px-0.5 text-[9px] font-black text-beedero-black">
+                <span className="absolute right-1 top-0 grid h-4 min-w-4 place-items-center rounded-full bg-beedero-yellow px-0.5 text-[9px] font-black text-beedero-black">
                   {badge > 9 ? "9+" : badge}
                 </span>
               )}
-              {shortLabel}
+              <span className="max-w-full truncate">{shortLabel}</span>
             </Link>
           );
         })}
+        <button
+          type="button"
+          onClick={() => setMoreOpen(true)}
+          aria-expanded={moreOpen}
+          aria-controls="mobile-more"
+          className={`grid min-h-12 place-items-center gap-1 px-1 text-[10px] ${
+            moreActive ? "text-beedero-yellow" : "text-white/55"
+          }`}
+        >
+          <Menu size={18} strokeWidth={1.8} aria-hidden />
+          <span className="max-w-full truncate">More</span>
+        </button>
       </nav>
     </div>
   );

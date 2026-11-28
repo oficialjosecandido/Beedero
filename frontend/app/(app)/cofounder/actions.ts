@@ -26,22 +26,18 @@ export async function updateBuilderProfileAction(_prevState: string | null, form
       .map((value) => String(value).trim())
       .filter(Boolean);
 
-  const prompts: Record<string, string> = {};
-  for (const key of ["why_building", "superpower", "ideal_cofounder"]) {
-    const value = String(formData.get(`prompt_${key}`) ?? "").trim();
-    if (value) prompts[key] = value;
-  }
+  const ideaPitch = String(formData.get("idea_pitch") ?? "").trim();
 
   const body = {
     is_active: formData.get("is_active") === "on",
-    adult_confirmed: formData.get("adult_confirmed") === "on",
-    primary_strength: String(formData.get("primary_strength") ?? ""),
+    // Covered by the account Terms — no separate checkbox on this form.
+    adult_confirmed: true,
+    strengths: parseList("strengths"),
     looking_for: parseList("looking_for"),
     commitment: String(formData.get("commitment") ?? ""),
-    sectors: parseList("sectors"),
-    has_idea: formData.get("has_idea") === "on",
-    idea_pitch: String(formData.get("idea_pitch") ?? "").trim(),
-    prompts,
+    has_idea: Boolean(ideaPitch),
+    idea_pitch: ideaPitch,
+    prompts: {},
   };
 
   try {

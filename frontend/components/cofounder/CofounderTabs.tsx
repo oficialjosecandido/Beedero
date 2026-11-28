@@ -4,6 +4,7 @@ import { Coffee, SlidersHorizontal } from "lucide-react";
 import { useMemo, useState } from "react";
 
 import { BuilderProfileForm } from "@/components/cofounder/BuilderProfileForm";
+import { CandidatesList } from "@/components/cofounder/CandidatesList";
 import { Deck } from "@/components/cofounder/Deck";
 import { MatchesList } from "@/components/cofounder/MatchesList";
 import { cfButton, cfControl } from "@/components/cofounder/styles";
@@ -15,12 +16,12 @@ import {
   matchesDeckFilters,
   type BuilderCard,
   type BuilderProfile,
+  type CofounderCandidate,
   type CofounderMatch,
-  type CofounderStatus,
   type DeckFilters,
 } from "@/lib/cofounder-options";
 
-type Tab = "deck" | "matches" | "card";
+type Tab = "deck" | "candidates" | "matches" | "card";
 
 const BASE_TABS: { key: Tab; label: string }[] = [
   { key: "deck", label: "Discover" },
@@ -33,22 +34,27 @@ export function CofounderTabs({
   deck,
   dailyLimit,
   deckActive,
+  candidates,
   matches,
-  status,
 }: {
   initialTab: Tab;
   profile: BuilderProfile | null;
   deck: BuilderCard[];
   dailyLimit: number;
   deckActive: boolean;
+  candidates: CofounderCandidate[];
   matches: CofounderMatch[];
-  status: CofounderStatus | null;
 }) {
-  // One opportunity per person (BuilderProfile is OneToOne). The tab only
-  // appears after they've created it — until then, Create opens the form.
+  // One opportunity per person (BuilderProfile is OneToOne). Candidates + Your
+  // card only appear after they've created it — until then, Create opens the form.
   const hasOpportunity = Boolean(profile?.is_complete);
   const tabs = hasOpportunity
-    ? [...BASE_TABS, { key: "card" as const, label: "Your card" }]
+    ? [
+        { key: "deck" as const, label: "Discover" },
+        { key: "candidates" as const, label: "Candidates" },
+        { key: "matches" as const, label: "Matches" },
+        { key: "card" as const, label: "Your card" },
+      ]
     : BASE_TABS;
 
   const [tab, setTab] = useState<Tab>(initialTab);
@@ -106,6 +112,7 @@ export function CofounderTabs({
               }`}
             >
               {item.label}
+              {item.key === "candidates" && candidates.length > 0 && ` (${candidates.length})`}
               {item.key === "matches" && matches.length > 0 && ` (${matches.length})`}
             </button>
           ))}
@@ -178,9 +185,12 @@ export function CofounderTabs({
             onMatched={() => selectTab("matches")}
           />
         )}
+        {tab === "candidates" && hasOpportunity && (
+          <CandidatesList candidates={candidates} onMatched={() => selectTab("matches")} />
+        )}
         {tab === "matches" && <MatchesList matches={matches} />}
         {tab === "card" && (
-          <BuilderProfileForm profile={profile} status={status} isCreate={!hasOpportunity} />
+          <BuilderProfileForm profile={profile} isCreate={!hasOpportunity} />
         )}
       </div>
 

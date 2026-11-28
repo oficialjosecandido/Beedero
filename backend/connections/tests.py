@@ -62,6 +62,17 @@ def test_send_request_creates_pending_request_and_notification(api, alice, bob):
     assert req.status == ConnectionRequest.Status.PENDING
     assert req.note == "Hi Bob"
     assert Notification.objects.filter(user=bob, kind=Notification.Kind.CONNECTION_REQUEST).exists()
+    # The note is already in Messages so the sender sees what they wrote.
+    conversation = Conversation.objects.get()
+    assert conversation.messages.count() == 1
+    assert conversation.messages.get().body == "Hi Bob"
+    assert conversation.messages.get().sender_id == alice.id
+
+
+@pytest.mark.django_db
+def test_send_request_without_note_does_not_open_messages_yet(alice, bob):
+    send_request(alice, bob, note="   ")
+    assert Conversation.objects.count() == 0
 
 
 @pytest.mark.django_db
@@ -123,6 +134,8 @@ def test_accept_request_with_note_creates_connection_and_opens_conversation(alic
     assert can_message_directly(alice, bob) is True
     assert conversation is not None
     assert Conversation.objects.filter(pk=conversation.pk).exists()
+    # Note was posted at send time — accept must not duplicate it.
+    assert conversation.messages.count() == 1
     first_message = conversation.messages.order_by("created_at").first()
     assert first_message.body == "Hi Bob"
     assert first_message.sender_id == alice.id

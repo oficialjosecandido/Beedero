@@ -277,24 +277,6 @@ export default async function PublicPersonPage({ params }: { params: Promise<{ h
             {skills && <PersonSkillsSection free={skills.free} aggregated={skills.aggregated} />}
 
             <PostsShowcase posts={posts} />
-
-            <div className="mt-10 flex flex-col gap-4 border-t border-white/10 pt-8 sm:flex-row sm:items-center sm:justify-between">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/pbadge/${handle}.svg`}
-                alt={`${person.full_name} on Beedero`}
-                className="h-11 w-auto"
-              />
-              <p className="text-sm text-white/45">
-                Profile on{" "}
-                <Link
-                  href="/"
-                  className="font-bold text-beedero-yellow underline decoration-beedero-yellow/50 decoration-2 underline-offset-2"
-                >
-                  Beedero
-                </Link>
-              </p>
-            </div>
           </div>
         </div>
       </main>

@@ -29,7 +29,7 @@ def _pending_sort_key(req):
 
 class ConnectionRequestCreateView(APIView):
     """POST /api/connections/requests/ — send a connection request with an
-    optional note. Never opens a conversation on its own."""
+    optional note. A non-empty note opens the Messages thread immediately."""
 
     permission_classes = [permissions.IsAuthenticated]
 

@@ -8,7 +8,6 @@ import { Seal } from "@/components/app-shell/ui";
 import {
   commitmentLabel,
   cardTint,
-  sectorLabel,
   strengthLabel,
   type BuilderCard,
 } from "@/lib/cofounder-options";
@@ -29,11 +28,17 @@ function initialsFor(name: string): string {
 
 /** The tags across the top of the details: the five things the Figma puts
  *  there, in its order, skipping whatever this person left blank. */
+function strengthTags(card: BuilderCard): string[] {
+  if (card.strength_labels?.length) return card.strength_labels;
+  if (card.strengths?.length) return card.strengths.map(strengthLabel);
+  const single = card.primary_strength_label || strengthLabel(card.primary_strength);
+  return single ? [single] : [];
+}
+
 function tagsFor(card: BuilderCard): string[] {
   return [
-    card.primary_strength_label || strengthLabel(card.primary_strength),
+    ...strengthTags(card),
     card.country,
-    ...(card.sectors ?? []).map(sectorLabel),
     card.has_idea ? "Working on an idea" : "Open to an idea",
     card.commitment_label || commitmentLabel(card.commitment),
   ].filter(Boolean);
@@ -41,12 +46,11 @@ function tagsFor(card: BuilderCard): string[] {
 
 /**
  * Everything below the card's header, also used on its own inside the profile
- * dialog. The three prompts land in the Figma's three slots: why they're
- * building reads as the opening paragraph, who they're looking for fills the
- * highlighted block, and their superpower sits beside the idea.
+ * dialog: tags, credibility, the idea, and who they're looking for.
  */
 export function ProfileDetails({ card }: { card: BuilderCard }) {
   const lookingFor = (card.looking_for ?? []).map(strengthLabel).join(", ");
+  const idea = card.idea_pitch || card.prompts?.why_building || card.headline;
 
   return (
     <div className="space-y-5">
@@ -74,35 +78,19 @@ export function ProfileDetails({ card }: { card: BuilderCard }) {
         </ul>
       )}
 
-      {(card.headline || card.prompts?.why_building) && (
-        <p className="text-sm leading-7 text-slate-300">
-          {card.prompts?.why_building || card.headline}
-        </p>
+      {idea && (
+        <section>
+          <h3 className="font-bold">The idea</h3>
+          <p className="mt-2 text-sm leading-6 text-slate-300">{idea}</p>
+        </section>
       )}
 
-      {(lookingFor || card.prompts?.ideal_cofounder) && (
+      {lookingFor && (
         <section className="border-l-2 border-beedero-yellow bg-beedero-yellow/5 p-4">
           <h3 className="text-xs font-bold uppercase tracking-wider text-beedero-yellow">
             Looking for a co-founder
           </h3>
-          {lookingFor && <p className="mt-2 text-sm font-bold">{lookingFor}</p>}
-          {card.prompts?.ideal_cofounder && (
-            <p className="mt-2 text-sm leading-6 text-slate-300">{card.prompts.ideal_cofounder}</p>
-          )}
-        </section>
-      )}
-
-      {card.has_idea && card.idea_pitch && (
-        <section>
-          <h3 className="font-bold">The idea</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-300">{card.idea_pitch}</p>
-        </section>
-      )}
-
-      {card.prompts?.superpower && (
-        <section>
-          <h3 className="font-bold">Their superpower</h3>
-          <p className="mt-2 text-sm leading-6 text-slate-300">{card.prompts.superpower}</p>
+          <p className="mt-2 text-sm font-bold">{lookingFor}</p>
         </section>
       )}
 
@@ -133,7 +121,7 @@ export function BuilderCardView({
    *  rather than under it. */
   footer?: ReactNode;
 }) {
-  const strength = card.primary_strength_label || strengthLabel(card.primary_strength);
+  const strength = strengthTags(card).join(" · ");
 
   return (
     <article className="overflow-hidden rounded-2xl border border-white/15 bg-[#191c23]">

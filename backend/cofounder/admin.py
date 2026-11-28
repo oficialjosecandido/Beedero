@@ -5,8 +5,8 @@ from .models import BuilderProfile, CofounderInterest, CofounderMatch
 
 @admin.register(BuilderProfile)
 class BuilderProfileAdmin(admin.ModelAdmin):
-    list_display = ["user", "is_active", "primary_strength", "commitment", "updated_at"]
-    list_filter = ["is_active", "primary_strength", "commitment", "has_idea"]
+    list_display = ["user", "is_active", "strengths", "commitment", "updated_at"]
+    list_filter = ["is_active", "commitment", "has_idea"]
     search_fields = ["user__email"]
 
 
