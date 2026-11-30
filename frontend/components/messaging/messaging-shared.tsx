@@ -10,15 +10,24 @@ import { chatKey, useMessaging, type PersonSummary } from "@/lib/messaging-conte
 import { fetchProfileSwitcher } from "@/lib/profile-switcher-client";
 import { useVisiblePolling } from "@/lib/use-visible-polling";
 
+export function appendNewMessages(current: MessageItem[], incoming: MessageItem[]): MessageItem[] {
+  if (incoming.length === 0) return current;
+  const known = new Set(current.map((item) => item.id));
+  const extra = incoming.filter((item) => !known.has(item.id));
+  return extra.length === 0 ? current : [...current, ...extra];
+}
+
 export async function loadMessages(
   conversationId: number,
-  inboxContext: InboxContext
+  inboxContext: InboxContext,
+  after?: number
 ): Promise<MessageItem[] | null> {
   try {
+    const search = after ? `?after=${after}` : "";
     const url =
       inboxContext.type === "org"
-        ? `/api/orgs/${inboxContext.slug}/messaging/conversations/${conversationId}/messages`
-        : `/api/messaging/conversations/${conversationId}/messages`;
+        ? `/api/orgs/${inboxContext.slug}/messaging/conversations/${conversationId}/messages${search}`
+        : `/api/messaging/conversations/${conversationId}/messages${search}`;
     const res = await fetch(url, { cache: "no-store" });
     if (!res.ok) return null;
     const data = (await res.json()) as { items: MessageItem[] };
@@ -87,11 +96,18 @@ export function ChatWindow({
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const requestIdRef = useRef(0);
+  const latestIdRef = useRef(0);
 
   const refreshMessages = useCallback(async () => {
     const requestId = ++requestIdRef.current;
-    const items = await loadMessages(conversationId, inboxContext);
-    if (items && requestId === requestIdRef.current) setMessages(items);
+    const after = latestIdRef.current > 0 ? latestIdRef.current : undefined;
+    const items = await loadMessages(conversationId, inboxContext, after);
+    if (!items || requestId !== requestIdRef.current) return;
+    setMessages((prev) => {
+      const next = after ? appendNewMessages(prev, items) : items;
+      latestIdRef.current = next.reduce((max, item) => Math.max(max, item.id), latestIdRef.current);
+      return next;
+    });
   }, [conversationId, inboxContext]);
 
   useVisiblePolling({
@@ -116,6 +132,7 @@ export function ChatWindow({
         return;
       }
       requestIdRef.current += 1;
+      latestIdRef.current = Math.max(latestIdRef.current, result.message.id);
       setMessages((prev) => [...prev, result.message]);
     });
   }

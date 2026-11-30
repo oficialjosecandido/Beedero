@@ -44,7 +44,7 @@ export function PersonProfileActions({
     startTransition(async () => {
       const result = await startConversationAction(userId);
       if ("error" in result) return;
-      router.push(`/feed?chat=${result.conversation.id}`);
+      router.push(`/messages?chat=${result.conversation.id}`);
     });
   }
 

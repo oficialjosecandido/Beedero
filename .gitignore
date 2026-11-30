@@ -19,6 +19,16 @@ frontend/.next/
 frontend/out/
 frontend/.env*.local
 
+# Expo
+mobile/node_modules/
+mobile/.expo/
+mobile/dist/
+mobile/web-build/
+mobile/.env
+mobile/.env*.local
+mobile/ios/
+mobile/android/
+
 # Editors / OS
 .DS_Store
 .vscode/

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useState, useTransition } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { useSearchParams } from "next/navigation";
 import {
   FaArrowLeft,
@@ -21,7 +21,7 @@ import {
 } from "@/app/(app)/feed/actions";
 import type { ConversationSummary, MessageItem } from "@/app/(app)/feed/types";
 import { MessagingInboxSwitcher } from "@/components/messaging/MessagingInboxSwitcher";
-import { loadMessages, ParticipantAvatar } from "@/components/messaging/messaging-shared";
+import { appendNewMessages, loadMessages, ParticipantAvatar } from "@/components/messaging/messaging-shared";
 import { formatMessageTimestamp, formatRelativeTime } from "@/lib/format";
 import { useMessaging, type InboxContext, type PersonSummary } from "@/lib/messaging-context";
 import { useVisiblePolling } from "@/lib/use-visible-polling";
@@ -83,11 +83,18 @@ function HubChat({
   const [draft, setDraft] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
+  const latestIdRef = useRef(0);
   const participant = conversation.other_participant;
 
   const refresh = useCallback(async () => {
-    const items = await loadMessages(conversation.id, inboxContext);
-    if (items) setMessages(items);
+    const after = latestIdRef.current > 0 ? latestIdRef.current : undefined;
+    const items = await loadMessages(conversation.id, inboxContext, after);
+    if (!items) return;
+    setMessages((prev) => {
+      const next = after ? appendNewMessages(prev, items) : items;
+      latestIdRef.current = next.reduce((max, item) => Math.max(max, item.id), latestIdRef.current);
+      return next;
+    });
   }, [conversation.id, inboxContext]);
 
   useVisiblePolling({ onPoll: refresh, intervalMs: 15_000 });
@@ -107,6 +114,7 @@ function HubChat({
         setDraft(body);
         return;
       }
+      latestIdRef.current = Math.max(latestIdRef.current, result.message.id);
       setMessages((prev) => [...prev, result.message]);
     });
   }

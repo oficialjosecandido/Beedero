@@ -56,6 +56,45 @@ BLOCKED_DETAIL = "You can't contact this user."
 CONTACT_GATE_DETAIL = "You need to connect first. Send a connection request to start a conversation."
 
 
+def _after_id(raw):
+    """Message id the client already has. None when the param is absent.
+    False when it is present but not a usable id."""
+    if raw is None or raw == "":
+        return None
+    try:
+        value = int(raw)
+    except (TypeError, ValueError):
+        return False
+    if value < 0:
+        return False
+    return value
+
+
+def _page_thread(queryset, *, after, cursor, limit):
+    """Newest-first page. `after` returns only ids the client has not seen,
+    oldest unseen first so a long gap is not skipped, then flipped to the
+    same newest-first shape as a normal open."""
+    if after is not None:
+        rows = list(queryset.filter(id__gt=after).order_by("id")[: limit + 1])
+        overflow = len(rows) > limit
+        if overflow:
+            rows = rows[:limit]
+        rows.reverse()
+        return rows, None
+
+    qs = queryset.order_by("-created_at", "-id")
+    if cursor is not None:
+        created_at, item_id = cursor
+        qs = qs.filter(Q(created_at__lt=created_at) | Q(created_at=created_at, id__lt=int(item_id)))
+    rows = list(qs[: limit + 1])
+    next_cursor = None
+    if len(rows) > limit:
+        boundary = rows[limit - 1]
+        next_cursor = encode_cursor(boundary.created_at, boundary.id)
+        rows = rows[:limit]
+    return rows, next_cursor
+
+
 class MessageContactsView(APIView):
     """GET /api/contacts/ — people the viewer is connected to."""
 
@@ -158,7 +197,10 @@ class ConversationMessageListCreateView(APIView):
     """GET (keyset paginated, newest first) / POST
     /api/conversations/<id>/messages/. Opening the thread (GET) marks every
     unread message not sent by the viewer as read — a real "opened the
-    conversation" semantic, not just the fetched page."""
+    conversation" semantic, not just the fetched page.
+
+    `?after=<id>` is the poll: only messages newer than that id, and no read
+    write when the page is empty."""
 
     permission_classes = [permissions.IsAuthenticated]
 
@@ -174,6 +216,10 @@ class ConversationMessageListCreateView(APIView):
             return Response({"detail": "Invalid limit."}, status=400)
         limit = max(1, min(limit, self.MAX_LIMIT))
 
+        after = _after_id(request.query_params.get("after"))
+        if after is False:
+            return Response({"detail": "Invalid after."}, status=400)
+
         cursor = None
         cursor_raw = request.query_params.get("cursor")
         if cursor_raw:
@@ -181,21 +227,16 @@ class ConversationMessageListCreateView(APIView):
             if cursor is None:
                 return Response({"detail": "Invalid cursor."}, status=400)
 
-        qs = Message.objects.filter(conversation=conversation).select_related("sender").order_by(
-            "-created_at", "-id"
+        messages, next_cursor = _page_thread(
+            Message.objects.filter(conversation=conversation),
+            after=after,
+            cursor=cursor,
+            limit=limit,
         )
-        if cursor is not None:
-            created_at, item_id = cursor
-            qs = qs.filter(Q(created_at__lt=created_at) | Q(created_at=created_at, id__lt=int(item_id)))
-
-        messages = list(qs[: limit + 1])
-        next_cursor = None
-        if len(messages) > limit:
-            last = messages[limit - 1]
-            next_cursor = encode_cursor(last.created_at, last.id)
-            messages = messages[:limit]
-
-        mark_conversation_read(conversation, request.user)
+        # Opening the thread marks it read. A poll that already holds every
+        # message (`after`) and finds nothing new does not write.
+        if after is None or any(message.sender_id != request.user.id for message in messages):
+            mark_conversation_read(conversation, request.user)
 
         return Response(
             {
@@ -280,6 +321,10 @@ class OrgConversationMessageListCreateView(OrgLookupMixin, APIView):
             return Response({"detail": "Invalid limit."}, status=400)
         limit = max(1, min(limit, self.MAX_LIMIT))
 
+        after = _after_id(request.query_params.get("after"))
+        if after is False:
+            return Response({"detail": "Invalid after."}, status=400)
+
         cursor = None
         cursor_raw = request.query_params.get("cursor")
         if cursor_raw:
@@ -287,21 +332,14 @@ class OrgConversationMessageListCreateView(OrgLookupMixin, APIView):
             if cursor is None:
                 return Response({"detail": "Invalid cursor."}, status=400)
 
-        qs = OrgMessage.objects.filter(org_conversation=conversation).select_related("sender").order_by(
-            "-created_at", "-id"
+        messages, next_cursor = _page_thread(
+            OrgMessage.objects.filter(org_conversation=conversation),
+            after=after,
+            cursor=cursor,
+            limit=limit,
         )
-        if cursor is not None:
-            created_at, item_id = cursor
-            qs = qs.filter(Q(created_at__lt=created_at) | Q(created_at=created_at, id__lt=int(item_id)))
-
-        messages = list(qs[: limit + 1])
-        next_cursor = None
-        if len(messages) > limit:
-            last = messages[limit - 1]
-            next_cursor = encode_cursor(last.created_at, last.id)
-            messages = messages[:limit]
-
-        mark_org_conversation_read(conversation, request.user)
+        if after is None or any(message.sender_id != request.user.id for message in messages):
+            mark_org_conversation_read(conversation, request.user)
 
         return Response(
             {

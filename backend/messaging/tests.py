@@ -116,6 +116,32 @@ def test_send_and_read_marks_unread_messages_read(api, alice, bob):
 
 
 @pytest.mark.django_db
+def test_poll_after_returns_only_new_messages_and_skips_a_quiet_write(api, alice, bob):
+    conversation = get_or_create_conversation(alice, bob)
+    api.force_authenticate(alice)
+    first = api.post(f"/api/conversations/{conversation.id}/messages/", {"body": "one"}, format="json")
+    second = api.post(f"/api/conversations/{conversation.id}/messages/", {"body": "two"}, format="json")
+
+    api.force_authenticate(bob)
+    caught_up = api.get(
+        f"/api/conversations/{conversation.id}/messages/?after={first.data['id']}"
+    )
+    assert caught_up.status_code == 200
+    assert [item["body"] for item in caught_up.data["items"]] == ["two"]
+    assert Message.objects.get(pk=second.data["id"]).read_at is not None
+
+    quiet = api.get(
+        f"/api/conversations/{conversation.id}/messages/?after={second.data['id']}"
+    )
+    assert quiet.status_code == 200
+    assert quiet.data["items"] == []
+
+    assert api.get(
+        f"/api/conversations/{conversation.id}/messages/?after=nope"
+    ).status_code == 400
+
+
+@pytest.mark.django_db
 def test_unread_count_endpoint(api, alice, bob):
     conversation = get_or_create_conversation(alice, bob)
     api.force_authenticate(alice)

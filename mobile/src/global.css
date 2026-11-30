@@ -1,0 +1,8 @@
+:root {
+  --font-display: ClashGrotesk-Regular, Arial, Helvetica, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, Liberation Mono, Courier New, monospace;
+  --font-rounded: ClashGrotesk-Medium, Arial, Helvetica, sans-serif;
+  --font-serif: ClashGrotesk-Regular, Arial, Helvetica, sans-serif;
+  color-scheme: dark;
+}

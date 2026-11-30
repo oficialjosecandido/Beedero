@@ -41,7 +41,17 @@ class Message(models.Model):
     read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        indexes = [models.Index(fields=["conversation", "-created_at"])]
+        indexes = [
+            models.Index(fields=["conversation", "-created_at"], name="messaging_m_convers_516edb_idx"),
+            # Idle polls ask "anything newer than this id?" — a range on the
+            # same conversation, not a walk of the whole thread.
+            models.Index(fields=["conversation", "id"], name="msg_conv_id"),
+            models.Index(
+                fields=["conversation"],
+                name="msg_unread_conv",
+                condition=models.Q(read_at__isnull=True),
+            ),
+        ]
 
     def __str__(self):
         return f"message {self.pk} in conversation {self.conversation_id}"
@@ -74,7 +84,15 @@ class OrgMessage(models.Model):
     read_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
-        indexes = [models.Index(fields=["org_conversation", "-created_at"])]
+        indexes = [
+            models.Index(fields=["org_conversation", "-created_at"], name="messaging_o_org_con_0d8f8d_idx"),
+            models.Index(fields=["org_conversation", "id"], name="orgmsg_conv_id"),
+            models.Index(
+                fields=["org_conversation"],
+                name="orgmsg_unread_conv",
+                condition=models.Q(read_at__isnull=True),
+            ),
+        ]
 
     def __str__(self):
         return f"org message {self.pk} in org conversation {self.org_conversation_id}"

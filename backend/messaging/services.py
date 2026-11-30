@@ -114,9 +114,12 @@ def send_message(conversation: Conversation, sender, body: str, *, notify_recipi
 
 
 def mark_conversation_read(conversation: Conversation, viewer) -> None:
-    Message.objects.filter(conversation=conversation, read_at__isnull=True).exclude(sender=viewer).update(
-        read_at=timezone.now()
-    )
+    unread = Message.objects.filter(conversation=conversation, read_at__isnull=True).exclude(sender=viewer)
+    # A poll of a quiet thread used to write this update on every hit. The
+    # exists check is an index probe; the write only happens when a message
+    # is actually waiting.
+    if unread.exists():
+        unread.update(read_at=timezone.now())
 
 
 def get_or_create_org_conversation(org, external_user) -> OrgConversation:
@@ -146,16 +149,19 @@ def send_org_message(conversation: OrgConversation, sender, body: str) -> OrgMes
 
 def mark_org_conversation_read(conversation: OrgConversation, viewer) -> None:
     if conversation.external_user_id == viewer.id:
-        OrgMessage.objects.filter(
+        unread = OrgMessage.objects.filter(
             org_conversation=conversation, read_at__isnull=True
-        ).exclude(sender=viewer).update(read_at=timezone.now())
-        return
-    if is_org_member(conversation.org, viewer):
-        OrgMessage.objects.filter(
+        ).exclude(sender=viewer)
+    elif is_org_member(conversation.org, viewer):
+        unread = OrgMessage.objects.filter(
             org_conversation=conversation,
             read_at__isnull=True,
             sender=conversation.external_user,
-        ).update(read_at=timezone.now())
+        )
+    else:
+        return
+    if unread.exists():
+        unread.update(read_at=timezone.now())
 
 
 def total_unread_count(viewer) -> int:

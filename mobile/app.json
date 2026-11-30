@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "Beedero",
+    "slug": "beedero",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/brand/icons/icon-512.png",
+    "scheme": "beedero",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#050604",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.beedero.app",
+      "icon": "./assets/brand/icons/icon-512.png"
+    },
+    "android": {
+      "package": "com.beedero.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#050604",
+        "foregroundImage": "./assets/brand/icons/icon-maskable-512.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "server",
+      "favicon": "./assets/brand/icons/apple-touch-icon.png",
+      "backgroundColor": "#050604",
+      "themeColor": "#050604"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#050604",
+          "image": "./assets/brand/icons/icon-512.png",
+          "imageWidth": 120
+        }
+      ],
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
