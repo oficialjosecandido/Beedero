@@ -1,24 +1,19 @@
-"""Creating an organisation: one page, checkout at the end.
+"""Creating an organisation: one page, and it is free for now.
 
 This is the only way an organisation is born. `POST /api/org-onboarding/`
 receives the whole page at once — what the organisation is (a startup, or an
-incorporated company: it sets the price), the basics, the plan, an optional
-code, the acceptance of the subscription terms and, when it comes from a
-co-founder match, that match — and answers where the browser goes next:
+incorporated company), the basics, an optional code, the acceptance of the
+terms and, when it comes from a co-founder match, that match — and the
+browser goes straight to the workspace. No card, no Stripe page.
 
-  - with a valid code: the organisation exists with its free year, and the
-    browser goes straight to the workspace (no card, no Stripe page);
-  - without one: the organisation exists without a plan, and the browser goes
-    to Stripe Checkout. If the person never finishes, the workspace shows the
-    "choose a plan" screen until they do.
+  - with a valid code: a free year on that code;
+  - without one: a complimentary plan, which is how "free for now" is stored.
+    Paid checkout still exists for later, from the workspace.
 
 The path sits outside `orgs/` on purpose: `orgs/<slug>/` would answer to an
 organisation called "onboard".
 """
 
-import logging
-
-from django.core.exceptions import ImproperlyConfigured
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework import permissions, serializers, status
@@ -28,8 +23,6 @@ from rest_framework.views import APIView
 from beedero.ratelimit import enforce_rate_limit
 
 from .models import Organization, OrgFollow, OrgMembership
-
-logger = logging.getLogger(__name__)
 
 
 def unique_org_slug(name: str) -> str:
@@ -112,7 +105,6 @@ class OrgOnboardView(APIView):
 
     def post(self, request):
         from billing import subscriptions
-        from billing.gateway import BillingUnavailable
         from billing.models import BillingAgreement
         from billing.plans import TERMS_VERSION, plan_for
 
@@ -158,16 +150,9 @@ class OrgOnboardView(APIView):
                 attach_org_to_match(match, request.user, org)
             if code:
                 subscriptions.redeem_free_period(org, data["plan"], code)
+            else:
+                subscriptions.grant_comp(org)
 
-        if code:
-            return Response(
-                {"slug": org.slug, "next": "workspace", "url": f"/dashboard/{org.slug}?welcome=1"}, status=201
-            )
-        try:
-            url = subscriptions.start_checkout(org, request.user, data["plan"])
-        except (BillingUnavailable, ImproperlyConfigured):
-            # The organisation exists; its workspace asks for a plan until
-            # payments are back.
-            logger.exception("Checkout unavailable during onboarding")
-            return Response({"slug": org.slug, "next": "workspace", "url": f"/dashboard/{org.slug}"}, status=201)
-        return Response({"slug": org.slug, "next": "checkout", "url": url}, status=201)
+        return Response(
+            {"slug": org.slug, "next": "workspace", "url": f"/dashboard/{org.slug}?welcome=1"}, status=201
+        )

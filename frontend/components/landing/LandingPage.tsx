@@ -139,9 +139,7 @@ export async function LandingPage({ primaryHref, primaryLabel }: Props) {
       <section className="mx-auto max-w-[1100px] px-5 py-16 sm:px-8 sm:py-20">
         <h2 className="text-2xl font-black tracking-[-0.02em]">What it costs</h2>
         <p className="mt-4 max-w-2xl text-base leading-7 text-white/65">
-          People are free. A startup is €33 a year or €3 a month; a company €99 a year or €9 a
-          month, VAT included. With the code <span className="text-beedero-yellow">EARLYADOPTER</span>{" "}
-          an organisation&rsquo;s first year is free, with no card.{" "}
+          Free for now. People, startups and companies — nothing to pay, and no card.{" "}
           <Link href="/pricing" className="font-bold text-beedero-yellow hover:underline">
             Pricing
           </Link>

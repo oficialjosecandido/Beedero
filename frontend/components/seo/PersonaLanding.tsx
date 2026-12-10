@@ -109,7 +109,7 @@ export function PersonaLanding({ persona }: { persona: SeoPersona }) {
               {persona.ctaLabel}
             </Link>
             <p className="text-sm text-white/55">
-              People are free. Startups €33 a year, companies €99 a year.
+              Free for now — people, startups and companies.
             </p>
           </div>
         </section>

@@ -6,29 +6,17 @@ import { useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, Check } from "lucide-react";
 
 import { OrgCard, orgEyebrowClass } from "@/components/org-workspace/ui";
-import { PRICES_BY_KIND, billingDate, formatEuros, type PlanChoice } from "@/lib/billing";
 import { GEO_FIELD_LABEL, GEO_OPTIONS, SECTOR_OPTIONS, STAGE_OPTIONS } from "@/lib/org-filters";
 import { KIND_OPTIONS, kindLabel, type OrgKind } from "@/lib/org-kinds";
 import { clearProfileSwitcherCache } from "@/lib/profile-switcher-client";
 
-import { checkCodeAction, createOrganisationAction } from "./actions";
+import { createOrganisationAction } from "./actions";
 
 const inputClass =
   "w-full border-2 border-org-ink bg-white px-3 py-2.5 text-sm text-org-ink outline-none placeholder:text-black/35 focus:ring-4 focus:ring-beedero-yellow";
 
-type CodeState =
-  | { status: "idle" }
-  | { status: "checking" }
-  | { status: "valid"; code: string; freeUntil: string }
-  | { status: "invalid"; message: string };
-
 /** The co-founder match this organisation comes from, when it does. */
 export type MatchContext = { id: number; otherName: string };
-
-const PLAN_COPY: Record<PlanChoice, { title: string; note: string }> = {
-  yearly: { title: "Yearly", note: "One month free compared with monthly." },
-  monthly: { title: "Monthly", note: "Cancel any time." },
-};
 
 function Field({
   label,
@@ -81,10 +69,7 @@ function StepTitle({ number, title }: { number: number; title: string }) {
   );
 }
 
-/**
- * Startup or company — first, because it sets the price. Each card carries
- * its own price so the choice is never made blind.
- */
+/** Startup or company. Both are free for now; the kind is what the page is. */
 function KindPicker({
   value,
   onChange,
@@ -99,7 +84,6 @@ function KindPicker({
       <div role="radiogroup" aria-label="What is it?" className="mt-5 grid gap-3 sm:grid-cols-2">
         {KIND_OPTIONS.map((option) => {
           const selected = option.value === value;
-          const [yearly, monthly] = PRICES_BY_KIND[option.value];
           return (
             <button
               key={option.value}
@@ -135,8 +119,8 @@ function KindPicker({
                 ))}
               </ul>
               <span className="mt-4 border-t border-black/15 pt-3 text-sm font-black">
-                {formatEuros(yearly.amount_cents)}/year
-                <span className="font-bold text-black/55"> · or {formatEuros(monthly.amount_cents)}/month</span>
+                Free
+                <span className="font-bold text-black/55"> · for now</span>
               </span>
             </button>
           );
@@ -168,35 +152,10 @@ export function OrgOnboardingForm({
   const [sector, setSector] = useState("");
   const [stage, setStage] = useState("");
   const [geo, setGeo] = useState("");
-  const [plan, setPlan] = useState<PlanChoice>("yearly");
-  const [codeOpen, setCodeOpen] = useState(false);
-  const [code, setCode] = useState("");
-  const [codeState, setCodeState] = useState<CodeState>({ status: "idle" });
   const [accepted, setAccepted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  const prices = kind ? PRICES_BY_KIND[kind] : null;
-  const price = prices ? (prices.find((item) => item.choice === plan) ?? prices[0]) : null;
-  const free = codeState.status === "valid";
   const busy = pending || leaving;
-
-  async function checkCode(raw: string): Promise<CodeState> {
-    if (!raw.trim()) return { status: "idle" };
-    const result = await checkCodeAction(raw);
-    if (result.valid && result.code) {
-      // The clock is read here, in an event, never during render.
-      const until = new Date(Date.now() + (result.free_days ?? 365) * 86_400_000).toISOString();
-      return { status: "valid", code: result.code, freeUntil: billingDate(until) };
-    }
-    return { status: "invalid", message: result.detail ?? "That code doesn't exist." };
-  }
-
-  function applyCode() {
-    setCodeState({ status: "checking" });
-    startTransition(async () => {
-      setCodeState(await checkCode(code));
-    });
-  }
 
   function submit(event: FormEvent) {
     event.preventDefault();
@@ -208,14 +167,6 @@ export function OrgOnboardingForm({
     if (Object.keys(local).length > 0 || !kind) return;
 
     startTransition(async () => {
-      // A code typed but never checked is checked now, so the button never
-      // promises a free year the server then refuses.
-      let current = codeState;
-      if (code.trim() && current.status !== "valid") {
-        current = await checkCode(code);
-        setCodeState(current);
-        if (current.status === "invalid") return;
-      }
       const result = await createOrganisationAction({
         kind,
         name: name.trim(),
@@ -223,14 +174,13 @@ export function OrgOnboardingForm({
         sector,
         stage,
         geo,
-        plan,
-        code: current.status === "valid" ? current.code : "",
+        plan: "yearly",
+        code: "",
         accept_terms: accepted,
         match: match?.id ?? null,
       });
       if (!result.url) {
         setErrors(result.errors);
-        if (result.errors.code) setCodeState({ status: "invalid", message: result.errors.code });
         return;
       }
       setLeaving(true);
@@ -244,12 +194,8 @@ export function OrgOnboardingForm({
     });
   }
 
-  let buttonLabel = free
-    ? `Create ${kind ?? "organisation"} — free for a year`
-    : price
-      ? `Continue to payment — ${formatEuros(price.amount_cents)}`
-      : "Continue to payment";
-  if (busy) buttonLabel = free ? "Creating…" : "Opening payment…";
+  let buttonLabel = `Create ${kind ?? "organisation"}`;
+  if (busy) buttonLabel = "Creating…";
 
   return (
     <div className="mx-auto max-w-[1080px] px-4 pb-16 pt-6 sm:px-6 lg:pt-10">
@@ -336,97 +282,11 @@ export function OrgOnboardingForm({
           </OrgCard>
 
           <OrgCard>
-            <StepTitle number={3} title={kind ? `${kindLabel(kind)} plan` : "Plan"} />
-            {!prices && (
-              <p className="mt-4 border-2 border-dashed border-black/20 px-4 py-3 text-xs font-bold text-black/55">
-                Choose startup or company above to see the price.
-              </p>
-            )}
-            <div role="radiogroup" aria-label="Plan" className={`mt-5 grid gap-3 sm:grid-cols-2 ${prices ? "" : "hidden"}`}>
-              {(prices ?? []).map((option) => {
-                const selected = option.choice === plan;
-                return (
-                  <button
-                    key={option.choice}
-                    type="button"
-                    role="radio"
-                    aria-checked={selected}
-                    onClick={() => setPlan(option.choice)}
-                    className={`flex flex-col items-start border-2 p-4 text-left transition ${
-                      selected
-                        ? "border-org-ink bg-org-chip shadow-[4px_4px_0_#17191f]"
-                        : "border-black/20 bg-white hover:border-org-ink"
-                    }`}
-                  >
-                    <span className="flex w-full items-center justify-between">
-                      <span className={`${orgEyebrowClass} text-black/60`}>{PLAN_COPY[option.choice].title}</span>
-                      <span
-                        aria-hidden
-                        className={`grid size-5 place-items-center border-2 border-org-ink ${
-                          selected ? "bg-org-ink text-white" : "bg-white"
-                        }`}
-                      >
-                        {selected && <Check size={12} strokeWidth={3} />}
-                      </span>
-                    </span>
-                    <span className="mt-3 text-3xl font-black tracking-[-0.04em]">
-                      {formatEuros(option.amount_cents)}
-                      <span className="text-sm font-bold text-black/55">/{option.interval}</span>
-                    </span>
-                    <span className="mt-1 text-xs text-black/60">{PLAN_COPY[option.choice].note}</span>
-                  </button>
-                );
-              })}
-            </div>
-            <p className="mt-3 text-[11px] leading-4 text-black/55">
-              VAT included. The plan is for the organisation — people on Beedero are always free.
+            <StepTitle number={3} title="Price" />
+            <p className="mt-4 text-3xl font-black tracking-[-0.04em]">Free</p>
+            <p className="mt-2 text-sm leading-6 text-black/65">
+              For now. People, startups and companies — no card, and nothing to pay.
             </p>
-
-            <div className="mt-5 border-t border-black/15 pt-4">
-              {!codeOpen ? (
-                <button
-                  type="button"
-                  onClick={() => setCodeOpen(true)}
-                  className="text-xs font-bold text-org-ink underline underline-offset-4"
-                >
-                  Have a code?
-                </button>
-              ) : (
-                <Field
-                  label="Code"
-                  error={codeState.status === "invalid" ? codeState.message : undefined}
-                >
-                  <span className="flex gap-2">
-                    <input
-                      value={code}
-                      onChange={(event) => {
-                        setCode(event.target.value.toUpperCase());
-                        setCodeState({ status: "idle" });
-                      }}
-                      onBlur={() => code.trim() && codeState.status === "idle" && applyCode()}
-                      autoCapitalize="characters"
-                      spellCheck={false}
-                      placeholder="10OFF"
-                      className={`${inputClass} font-bold tracking-[0.08em]`}
-                    />
-                    <button
-                      type="button"
-                      onClick={applyCode}
-                      disabled={!code.trim() || busy}
-                      className="shrink-0 border-2 border-org-ink bg-white px-4 text-xs font-black transition hover:bg-org-chip disabled:opacity-50"
-                    >
-                      {codeState.status === "checking" ? "…" : "Apply"}
-                    </button>
-                  </span>
-                </Field>
-              )}
-              {codeState.status === "valid" && (
-                <p className="mt-3 flex items-start gap-2 bg-org-ink px-3 py-2.5 text-xs font-bold leading-5 text-white">
-                  <Check size={14} strokeWidth={3} className="mt-0.5 shrink-0 text-beedero-yellow" aria-hidden />
-                  {codeState.code}: the first year is free, until {codeState.freeUntil}. No card needed.
-                </p>
-              )}
-            </div>
           </OrgCard>
         </div>
 
@@ -443,10 +303,8 @@ export function OrgOnboardingForm({
                 <dd className="font-bold">{kind ? kindLabel(kind) : "—"}</dd>
               </div>
               <div className="flex justify-between gap-4 py-2">
-                <dt className="text-white/55">Plan</dt>
-                <dd className="font-bold">
-                  {price ? `${PLAN_COPY[plan].title} · ${formatEuros(price.amount_cents)}/${price.interval}` : "—"}
-                </dd>
+                <dt className="text-white/55">Price</dt>
+                <dd className="font-bold">Free for now</dd>
               </div>
               {match && (
                 <div className="flex justify-between gap-4 py-2">
@@ -454,25 +312,15 @@ export function OrgOnboardingForm({
                   <dd className="truncate font-bold">{match.otherName}</dd>
                 </div>
               )}
-              {free && (
-                <div className="flex justify-between gap-4 py-2">
-                  <dt className="text-white/55">Code</dt>
-                  <dd className="font-bold text-beedero-yellow">{codeState.code}</dd>
-                </div>
-              )}
             </dl>
 
             <div className="mt-4 border-t-2 border-white/80 pt-4">
               <p className="flex items-baseline justify-between">
                 <span className={`${orgEyebrowClass} text-white/70`}>Due today</span>
-                <b className="text-4xl font-black tracking-[-0.04em]">
-                  {free ? "€0" : price ? formatEuros(price.amount_cents) : "—"}
-                </b>
+                <b className="text-4xl font-black tracking-[-0.04em]">€0</b>
               </p>
               <p className="mt-2 text-xs leading-5 text-white/65">
-                {free
-                  ? `Free until ${codeState.freeUntil}. Nothing is charged unless you add a card — we'll remind you a month before the year ends.`
-                  : `You'll pay on Stripe's secure page. Renews every ${price?.interval ?? "period"} until you cancel. A refund is yours if you ask within 14 days.`}
+                Free for now. No card, and nothing is charged.
               </p>
             </div>
 

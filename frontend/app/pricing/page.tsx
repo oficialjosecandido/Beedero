@@ -6,17 +6,16 @@ import { getAccessToken, getRefreshToken } from "@/lib/session";
 import { pageMetadata, SITE_URL } from "@/lib/site-metadata";
 
 export const metadata = pageMetadata({
-  title: "Pricing — free for people, from €33/year for organisations",
+  title: "Pricing — free for now",
   description:
-    "Beedero is free for people. Startups pay €33/year or €3/month; companies €99/year or €9/month, VAT included. First year free with EARLYADOPTER — no card required.",
+    "Beedero is free for now: people, startups and companies. No card, and nothing to pay.",
   path: "/pricing",
   keywords: [
     "Beedero pricing",
     "free professional network",
-    "startup €33 year",
-    "company €99 year",
-    "EARLYADOPTER",
-    "VAT included",
+    "free for startups",
+    "free for companies",
+    "free for now",
   ],
 });
 
@@ -28,15 +27,12 @@ const PERSONAL = [
   "Co-founder matching as a person",
 ] as const;
 
-/** Same amounts as lib/billing.ts PRICES_BY_KIND (display only). */
 const ORG_PLANS = [
   {
     kind: "startup",
     label: "Startup",
     plural: "startups",
     short: "Not incorporated yet",
-    yearly: "€33",
-    monthly: "€3",
     href: "/for-startups",
     description: "Verified by hand, because there is no company to look up yet.",
     extras: [
@@ -53,8 +49,6 @@ const ORG_PLANS = [
     // "companys" to every visitor.
     plural: "companies",
     short: "Incorporated",
-    yearly: "€99",
-    monthly: "€9",
     href: "/for-companies",
     description:
       "Confirmed against its certidão permanente at the commercial registry. Portugal for now.",
@@ -70,23 +64,15 @@ const ORG_PLANS = [
 const QUESTIONS = [
   {
     q: "Startup or company?",
-    a: "A startup hasn’t incorporated yet; a company has. When your startup becomes a company, confirm its certidão permanente in the workspace — the company price applies from a renewal at least 30 days after we tell you.",
+    a: "A startup hasn’t incorporated yet; a company has. When your startup becomes a company, confirm its certidão permanente in the workspace. The page keeps its history, and it stays free.",
   },
   {
-    q: "Do I need a card for the free year?",
-    a: "No. With the EARLYADOPTER code the organisation is free for a year, with nothing to fill in. A month before the year ends we remind you; if you don’t add a card, the organisation simply pauses.",
+    q: "Do I need a card?",
+    a: "No. People, startups and companies are free for now, and there is nothing to fill in.",
   },
   {
-    q: "What does “paused” mean?",
-    a: "The public page stays up and nothing is deleted. The organisation is hidden from Discover and can’t post or publish jobs until it has a plan again.",
-  },
-  {
-    q: "Can I cancel?",
-    a: "Any time, from the workspace. The plan runs until the end of the period you paid for. Within 14 days of your first payment, you can ask for a full refund.",
-  },
-  {
-    q: "Do you issue invoices?",
-    a: "Yes. Stripe emails a receipt for every payment, and the fatura — with your company’s VAT number, if you add it at checkout — follows by email.",
+    q: "Will it stay free?",
+    a: "For now, yes. If that changes, we will say so before anyone is asked to pay.",
   },
 ] as const;
 
@@ -108,16 +94,15 @@ export default async function PricingPage() {
     "@context": "https://schema.org",
     "@type": "Product",
     name: "Beedero organisation plans",
-    description:
-      "Organisation workspaces on Beedero — startups from €33/year, companies from €99/year, VAT included.",
+    description: "Organisation workspaces on Beedero — free for now, for startups and companies.",
     brand: { "@type": "Brand", name: "Beedero" },
     offers: ORG_PLANS.map((plan) => ({
       "@type": "Offer",
-      name: `${plan.label} yearly`,
-      price: plan.kind === "startup" ? "33.00" : "99.00",
+      name: plan.label,
+      price: "0.00",
       priceCurrency: "EUR",
       url: `${SITE_URL}${plan.href}`,
-      description: `${plan.description} Or ${plan.monthly}/month. First year free with EARLYADOPTER.`,
+      description: `${plan.description} Free for now.`,
     })),
   };
 
@@ -139,9 +124,7 @@ export default async function PricingPage() {
             Pricing
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-white/65">
-            People pay nothing — profile, connections and messages. An organisation pays a
-            subscription, priced by what it is: a startup that has not incorporated yet, or a
-            company that has.
+            Free for now. People, startups and companies — nothing to pay, and no card.
           </p>
 
           <div className="mt-8 grid gap-3 lg:grid-cols-[0.75fr_1.25fr]">
@@ -197,15 +180,14 @@ export default async function PricingPage() {
                     {plan.label} · {plan.short}
                   </p>
                   <h2 className="mt-4 flex flex-wrap items-baseline gap-x-2 font-black tracking-[-0.02em]">
-                    <span className="text-5xl">{plan.yearly}</span>
-                    <span className="text-base">/ year</span>
+                    <span className="text-5xl">Free</span>
                   </h2>
                   <p
                     className={`mt-1 text-sm font-bold ${
                       plan.kind === "company" ? "text-beedero-black/70" : "text-white/70"
                     }`}
                   >
-                    or {plan.monthly}/month · VAT included
+                    for now
                   </p>
                   <p
                     className={`mt-4 text-sm leading-6 ${
@@ -258,10 +240,9 @@ export default async function PricingPage() {
           {/* Information, not a third button — the two cards above already
               carry the only CTA this page needs. */}
           <div className="mt-6 border border-white/10 bg-white/[0.03] px-6 py-5">
-            <p className="text-sm font-black">The first year is free.</p>
+            <p className="text-sm font-black">Free for now.</p>
             <p className="mt-1 max-w-xl text-sm leading-6 text-white/55">
-              Enter <span className="text-beedero-yellow">EARLYADOPTER</span> when you create the
-              organisation. No card needed.
+              People, startups and companies. No card, and nothing to pay.
             </p>
           </div>
 
@@ -275,7 +256,7 @@ export default async function PricingPage() {
           </div>
 
           <p className="mt-12 text-sm text-white/45">
-            Prices include VAT. Full conditions in the{" "}
+            Full conditions in the{" "}
             <Link href="/terms#subscriptions" className="underline">
               Terms
             </Link>

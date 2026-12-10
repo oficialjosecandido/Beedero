@@ -71,8 +71,8 @@ export default async function OrgPage({ params }: { params: Promise<{ slug: stri
                   title={startup ? "This startup is a company" : "This company is a startup"}
                   description={
                     startup
-                      ? "For a startup that is already incorporated. Its ladder gains the registry step, and the company price (€99/year or €9/month) applies from the first renewal at least 30 days after the owners are told — they get an email now. Confirming its certidão permanente does this on its own."
-                      : "For an organisation with no company yet. The registry step leaves its ladder and the startup price (€33/year or €3/month) applies from its next renewal. The owners get an email."
+                      ? "For a startup that is already incorporated. Its ladder gains the registry step. It stays free for now, unless it already pays through Stripe — then the company price applies from the first renewal at least 30 days after the owners are told. They get an email now. Confirming its certidão permanente does this on its own."
+                      : "For an organisation with no company yet. The registry step leaves its ladder. It stays free for now, unless it already pays through Stripe — then the startup price applies from its next renewal. The owners get an email."
                   }
                   path={`${base}/kind/`}
                   body={{ value: startup ? "company" : "startup" }}

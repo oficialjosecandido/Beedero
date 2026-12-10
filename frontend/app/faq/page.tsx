@@ -11,13 +11,13 @@ import { pageMetadata } from "@/lib/site-metadata";
 export const metadata: Metadata = pageMetadata({
   title: "Questions about Beedero",
   description:
-    "Answers about free personal accounts, certidão permanente company verification, startup verification by hand, organisation pricing (€33/€99), Discover and LinkedIn import.",
+    "Answers about Beedero being free for now, certidão permanente company verification, startup verification by hand, Discover and LinkedIn import.",
   path: "/faq",
   keywords: [
     "Beedero FAQ",
     "founder verification",
     "certidão permanente",
-    "EARLYADOPTER",
+    "free for now",
     "startup pricing",
     "professional network support",
   ],

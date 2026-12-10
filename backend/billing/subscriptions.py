@@ -435,13 +435,15 @@ def kind_changed(org) -> None:
             )
         else:
             body = (
-                f"The company plan applies: {prices}, VAT included, when it's time to pay. "
+                "It stays free for now — nothing to pay. "
                 "Stock options, full rounds and recorded investments are now open in the workspace."
             )
     else:
         title = f"{org.name} is now a startup"
-        body = f"The startup plan applies: {prices}, VAT included" + (
-            " — your next renewal is charged at the startup price." if managed else "."
+        body = (
+            f"The startup plan applies: {prices}, VAT included — your next renewal is charged at the startup price."
+            if managed
+            else "It stays free for now — nothing to pay."
         )
     stamp = (org.kind_changed_at or timezone.now()).strftime("%Y%m%d%H%M%S")
     tell_owners(org, key=f"kind:{org.kind}:{stamp}", title=title, body=body)

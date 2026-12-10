@@ -51,7 +51,7 @@ export default async function RegisterPage({
           <h1 className="mt-2 text-2xl font-extrabold tracking-tight">Join Beedero free</h1>
           <p className="mt-2 text-sm text-zinc-600">
             Founders, talent, advisors and investors — free personal profiles with organisation-confirmed
-            credibility. Organisations start from €33/year.
+            credibility. Startups and companies are free for now.
           </p>
         </div>
         <EmailLinkForm

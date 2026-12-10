@@ -23,7 +23,7 @@ export const REGISTRY_SCOPE =
 export const DEFAULT_TITLE =
   "A network for startups where companies, teams and investors are verified";
 
-export const DEFAULT_DESCRIPTION = `${ONE_LINER} Personal accounts are free. Startups pay €33 a year, companies €99 a year, VAT included. ${REGISTRY_SCOPE}`;
+export const DEFAULT_DESCRIPTION = `${ONE_LINER} Free for now — people, startups and companies. ${REGISTRY_SCOPE}`;
 
 /**
  * Where Beedero actually is. The home page and both empty directories read
@@ -47,7 +47,7 @@ export const SITE_KEYWORDS = [
   "startup jobs",
   "pre-seed fundraising",
   "verified investors",
-  "EARLYADOPTER",
+  "free for now",
 ] as const;
 
 export type SeoPersona = {
@@ -142,8 +142,8 @@ export const SEO_PERSONAS: SeoPersona[] = [
     ctaHref: "/register",
     points: [
       {
-        title: "Free, always",
-        body: "Personal accounts cost nothing. Only organisations pay.",
+        title: "Free for now",
+        body: "People, startups and companies. Nothing to pay, and no card.",
       },
       {
         title: "Roles confirmed by the organisation",
@@ -158,7 +158,7 @@ export const SEO_PERSONAS: SeoPersona[] = [
       {
         question: "Is a personal account really free?",
         answer:
-          "Yes, and it stays free. Organisations pay a subscription; people never do.",
+          "Yes. For now a personal account is free, and so is an organisation — a startup or a company.",
       },
       {
         question: "What happens if an organisation doesn't confirm my role?",
@@ -176,19 +176,19 @@ export const SEO_PERSONAS: SeoPersona[] = [
     slug: "for-startups",
     path: "/for-startups",
     navLabel: "Startups",
-    title: "Startup pages from €33 a year",
+    title: "A verified startup page, free for now",
     description:
-      "A verified startup page before you incorporate: €33 a year or €3 a month, VAT included, first year free with EARLYADOPTER. Co-founder roles and a pre-seed ask only verified investors see.",
+      "A verified startup page before you incorporate, free for now. Co-founder roles and a pre-seed ask only verified investors see.",
     keywords: [
       "startup profile",
       "pre-seed fundraising",
       "co-founder roles",
       "startup verification",
       "startup workspace",
-      "EARLYADOPTER",
+      "free for now",
     ],
     h1: "A verified page before you incorporate",
-    lead: "A startup has no company for anyone to look up, so we verify it by hand: we read the page and check whether a company of that name already exists. €33 a year or €3 a month, VAT included — and with the code EARLYADOPTER the first year is free, with no card.",
+    lead: "A startup has no company for anyone to look up, so we verify it by hand: we read the page and check whether a company of that name already exists. Free for now — no card.",
     ctaLabel: "Create a startup",
     ctaHref: "/orgs/new?kind=startup",
     points: [
@@ -209,12 +209,12 @@ export const SEO_PERSONAS: SeoPersona[] = [
       {
         question: "How much does it cost?",
         answer:
-          "€33 a year or €3 a month, VAT included. With the code EARLYADOPTER the first year is free and no card is required.",
+          "Nothing, for now. A startup page is free, and so is a company page.",
       },
       {
         question: "What happens when I incorporate?",
         answer:
-          "Confirm the certidão permanente from your workspace and the page becomes a company page, keeping everything you built. The company price applies from a renewal at least 30 days after we tell you.",
+          "Confirm the certidão permanente from your workspace and the page becomes a company page, keeping everything you built. It stays free.",
       },
       {
         question: "Who can see my fundraising ask?",
@@ -229,7 +229,7 @@ export const SEO_PERSONAS: SeoPersona[] = [
     navLabel: "Companies",
     title: "Company pages confirmed against the commercial registry",
     description:
-      "Beedero confirms your company against its certidão permanente. Fundraising rounds and a cap table only verified investors see, hiring with stock options, €99 a year or €9 a month.",
+      "Beedero confirms your company against its certidão permanente. Fundraising rounds and a cap table only verified investors see, hiring with stock options. Free for now.",
     keywords: [
       "company verification",
       "certidão permanente",
@@ -240,7 +240,7 @@ export const SEO_PERSONAS: SeoPersona[] = [
       "verified company page",
     ],
     h1: "Confirmed against the commercial registry",
-    lead: `We check your company against its certidão permanente, so the page says what the registry says. Run a fundraising round, hire, and share one page investors, partners and candidates can look up. €99 a year or €9 a month, VAT included. ${REGISTRY_SCOPE}`,
+    lead: `We check your company against its certidão permanente, so the page says what the registry says. Run a fundraising round, hire, and share one page investors, partners and candidates can look up. Free for now. ${REGISTRY_SCOPE}`,
     ctaLabel: "Create a company",
     ctaHref: "/orgs/new?kind=company",
     points: [
@@ -270,7 +270,7 @@ export const SEO_PERSONAS: SeoPersona[] = [
       {
         question: "How much does it cost?",
         answer:
-          "€99 a year or €9 a month, VAT included. With EARLYADOPTER the first year is free.",
+          "Nothing, for now. A company page is free, and so is a startup page.",
       },
     ],
   },

@@ -20,7 +20,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "Is Beedero free to join?",
     answer:
-      "Personal accounts are free and stay free. Startups pay €33 a year or €3 a month; companies pay €99 a year or €9 a month, VAT included. With the EARLYADOPTER code an organisation's first year is free and no card is needed.",
+      "Yes. For now, people, startups and companies are free. No card, and nothing to pay.",
   },
   {
     question: "How does company verification work?",

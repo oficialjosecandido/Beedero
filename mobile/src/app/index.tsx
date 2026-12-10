@@ -121,9 +121,7 @@ export default function LandingScreen() {
 
         <Text style={styles.sectionTitle}>What it costs</Text>
         <Text style={styles.body}>
-          People are free. A startup is €33 a year or €3 a month; a company €99 a year or €9 a month,
-          VAT included. With the code <Text style={styles.link}>EARLYADOPTER</Text> an organisation’s
-          first year is free, with no card.
+          Free for now. People, startups and companies — nothing to pay, and no card.
         </Text>
         <Text style={styles.body}>
           Questions go to{' '}

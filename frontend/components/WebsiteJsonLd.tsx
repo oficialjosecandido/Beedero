@@ -75,21 +75,17 @@ const softwareJsonLd = {
     {
       "@type": "Offer",
       name: "Startup organisation",
-      price: "33.00",
+      price: "0",
       priceCurrency: "EUR",
-      priceValidUntil: "2027-12-31",
-      description:
-        "Pre-incorporation startup workspace — €33/year or €3/month, VAT included. First year free with EARLYADOPTER.",
+      description: "Pre-incorporation startup workspace. Free for now.",
       url: `${SITE_URL}/for-startups`,
     },
     {
       "@type": "Offer",
       name: "Company organisation",
-      price: "99.00",
+      price: "0",
       priceCurrency: "EUR",
-      priceValidUntil: "2027-12-31",
-      description:
-        "Incorporated company workspace — €99/year or €9/month, VAT included. First year free with EARLYADOPTER.",
+      description: "Incorporated company workspace. Free for now.",
       url: `${SITE_URL}/for-companies`,
     },
   ],

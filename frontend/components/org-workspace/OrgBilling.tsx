@@ -33,7 +33,7 @@ const STATE_LABELS: Record<OrgBilling["state"], string> = {
   trialing: "Card on file",
   active: "Active",
   past_due: "Payment failed",
-  comp: "Complimentary",
+  comp: "Free",
   needs_plan: "No plan",
   lapsed: "Ended",
 };
@@ -424,9 +424,11 @@ export function OrgBillingPanel({
         </div>
         <p className="mt-3 max-w-2xl text-sm leading-6 text-black/65">{billingSummary(name, billing)}</p>
         <p className="mt-2 max-w-2xl text-xs leading-5 text-black/55">
-          {kind === "startup"
-            ? `The startup plan: ${kindPriceLine("startup")}. Once ${name} is incorporated, confirm its registry under Verification and it becomes a company (${kindPriceLine("company")}).`
-            : `The company plan: ${kindPriceLine("company")}.`}
+          {billing.state === "comp"
+            ? "Free for now. People, startups and companies aren't charged."
+            : kind === "startup"
+              ? `The startup plan: ${kindPriceLine("startup")}. Once ${name} is incorporated, confirm its registry under Verification and it becomes a company (${kindPriceLine("company")}).`
+              : `The company plan: ${kindPriceLine("company")}.`}
         </p>
 
         <dl className="mt-5 divide-y divide-black/10 border-y border-black/10 text-sm">

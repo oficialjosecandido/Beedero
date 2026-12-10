@@ -102,19 +102,14 @@ def test_onboarding_asks_what_the_organisation_is(api, owner):
         ("company", "monthly", "org_monthly"),
     ],
 )
-def test_the_kind_sets_the_plan_paid_for(api, owner, kind, plan, expected):
+def test_the_kind_is_recorded_and_the_organisation_is_free(api, owner, kind, plan, expected):
     response = onboard(api, owner, kind=kind, plan=plan)
     assert response.status_code == 201
+    assert response.json()["next"] == "workspace"
     org = Organization.objects.get(slug=response.json()["slug"])
     assert org.kind == kind
     assert BillingAgreement.objects.get(org=org).plan == expected
-    # Stripe (the stub) brings the browser back; the subscription is on the kind's price.
-    api.post(
-        f"/api/orgs/{org.slug}/billing/sync/",
-        {"session_id": response.json()["url"].split("session_id=")[1]},
-        format="json",
-    )
-    assert Subscription.objects.get(org=org).plan == expected
+    assert Subscription.objects.get(org=org).plan == Subscription.Plan.COMP
 
 
 @pytest.mark.django_db

@@ -159,30 +159,29 @@ def test_the_terms_must_be_accepted(api, owner):
 
 @pytest.mark.django_db
 @pytest.mark.parametrize(("plan", "expected"), [("yearly", "org_yearly"), ("monthly", "org_monthly")])
-def test_without_a_code_the_browser_goes_to_checkout_and_comes_back_paid(api, owner, plan, expected):
+def test_without_a_code_the_organisation_is_free_for_now(api, owner, plan, expected):
     response = onboard(api, owner, plan=plan)
     body = response.json()
-    assert body["next"] == "checkout"
+    assert body["next"] == "workspace"
     org = Organization.objects.get(slug=body["slug"])
-    assert org_billing_state(org)["state"] == "needs_plan"
-    assert has_access(org) is False
-
-    synced = api.post(
-        f"/api/orgs/{org.slug}/billing/sync/", {"session_id": session_id_from(body["url"])}, format="json"
-    ).json()
-    assert synced["state"] == "active"
-    assert synced["managed_by_stripe"] is True
+    state = org_billing_state(org)
+    assert state["state"] == "comp" and state["has_access"] is True
     sub = Subscription.objects.get(org=org)
-    assert (sub.plan, sub.status, sub.source) == (expected, "active", "checkout")
-    assert StripeCustomer.objects.get(org=org).provider_ref == f"cus_stub_{org.id}"
+    assert (sub.plan, sub.status, sub.source) == ("comp", "active", "admin")
+    assert not StripeCustomer.objects.filter(org=org).exists()
+    assert BillingAgreement.objects.get(org=org).plan == expected
 
 
 @pytest.mark.django_db
 def test_a_checkout_cannot_be_claimed_by_another_organisation(api, owner):
     mine = onboard(api, owner).json()
     other = onboard(api, owner, name="Tidal").json()
+    checkout = api.post(f"/api/orgs/{mine['slug']}/billing/checkout/", {"plan": "yearly"}, format="json")
+    assert checkout.status_code == 200
     response = api.post(
-        f"/api/orgs/{other['slug']}/billing/sync/", {"session_id": session_id_from(mine["url"])}, format="json"
+        f"/api/orgs/{other['slug']}/billing/sync/",
+        {"session_id": session_id_from(checkout.json()["url"])},
+        format="json",
     )
     assert response.status_code == 400
 
@@ -206,12 +205,12 @@ def test_an_abandoned_checkout_can_still_use_the_code(api, owner):
 
 
 @pytest.mark.django_db
-def test_without_stripe_configured_nothing_is_given_away(api, owner, settings):
+def test_creating_an_organisation_is_free_even_when_stripe_is_off(api, owner, settings):
     settings.BILLING_STRIPE_STUB = False
     body = onboard(api, owner).json()
     assert body["next"] == "workspace"
     org = Organization.objects.get(slug=body["slug"])
-    assert has_access(org) is False
+    assert has_access(org) is True
     response = api.post(f"/api/orgs/{org.slug}/billing/checkout/", {"plan": "yearly"}, format="json")
     assert response.status_code == 503
 
@@ -422,21 +421,16 @@ def test_a_lapsed_organisation_cannot_post_or_publish_jobs(api, owner, lapsed):
 
 
 @pytest.mark.django_db
-def test_an_unpaid_organisation_is_read_only_until_it_has_a_plan(api, owner):
-    """Created without finishing checkout: members can read, nothing mutates."""
+def test_a_new_organisation_is_free_and_can_be_edited(api, owner):
     response = onboard(api, owner, name="Draft Co")
     assert response.status_code == 201
     slug = response.json()["slug"]
-    assert has_access(Organization.objects.get(slug=slug)) is False
+    assert has_access(Organization.objects.get(slug=slug)) is True
 
     assert api.get(f"/api/orgs/{slug}/").status_code == 200
     assert api.get(f"/api/orgs/{slug}/billing/").status_code == 200
-
-    assert api.patch(f"/api/orgs/{slug}/", {"one_liner": "Nope"}, format="json").status_code == 402
-    assert api.post(
-        f"/api/orgs/{slug}/posts/", {"kind": "update", "title": "Hello", "body": "News"}, format="json"
-    ).status_code == 402
-    # Paying / redeeming must still work without a plan.
+    assert api.patch(f"/api/orgs/{slug}/", {"one_liner": "We ship"}, format="json").status_code == 200
+    # A paid checkout can still be opened later.
     assert api.post(f"/api/orgs/{slug}/billing/checkout/", {"plan": "yearly"}, format="json").status_code == 200
 
 

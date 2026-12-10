@@ -2,10 +2,9 @@
  * Organisation subscriptions — `GET /orgs/<slug>/billing/` (backend
  * billing/access.py `org_billing_state` + billing/views.py `billing_payload`).
  *
- * People are free. Each organisation needs a plan, priced by its kind
- * (lib/org-kinds.ts): a startup pays €33/year or €3/month, a company
- * €99/year or €9/month, VAT included. A code (EARLYADOPTER) gives the first
- * year free, no card.
+ * People, startups and companies are free for now: a new organisation gets a
+ * complimentary plan and is not sent to checkout. The amounts in
+ * PRICES_BY_KIND are the prices Stripe still has, for a paid plan later.
  */
 
 import type { OrgKind } from "./org-kinds";
@@ -82,7 +81,7 @@ export function kindPriceLine(kind: OrgKind): string {
 export const PLAN_LABELS: Record<PlanChoice | "comp", string> = {
   yearly: "Yearly",
   monthly: "Monthly",
-  comp: "Complimentary",
+  comp: "Free",
 };
 
 /** 9900 → "€99"; 950 → "€9.50". */
@@ -120,7 +119,7 @@ export function billingSummary(name: string, billing: OrgBilling): string {
     case "past_due":
       return `The last payment for ${name} failed. Update the card to keep the organisation listed.`;
     case "comp":
-      return `${name} has a complimentary plan.`;
+      return `${name} is free for now. Nothing to pay.`;
     case "lapsed":
       return `${name}'s plan has ended. It is read-only — hidden from Discover, and nothing can be edited until it has a plan again.`;
     default:
@@ -138,6 +137,8 @@ export function welcomeLine(billing: OrgBilling): string {
       return `Free until ${until}; the card is first charged that day.`;
     case "active":
       return `The plan renews on ${until}.`;
+    case "comp":
+      return "Free for now — nothing to pay.";
     default:
       return "";
   }
