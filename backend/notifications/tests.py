@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from accounts.models import InvestorProfile, User
+from accounts.testing import unlock
 from affiliations.models import Affiliation, RoleType
 from analytics.models import PersonProfileView
 from orgs.models import Activity, FundraiseRound, OrgFollow, OrgMembership, Organization
@@ -418,5 +419,52 @@ def test_send_personal_digest_respects_unsubscribe_preference(settings, investor
     PersonProfileView.objects.create(subject=investor_person, viewer=verified_investor)
 
     call_command("send_personal_digest")
+
+    assert len(mail.outbox) == 0
+
+
+def _person(username, *, verified=True, internal=False, active=True):
+    user = User.objects.create_user(username=username, email=f"{username}@example.com", password="x")
+    if verified:
+        user.email_verified_at = timezone.now()
+    user.is_internal = internal
+    user.is_active = active
+    user.save()
+    return user
+
+
+@pytest.mark.django_db
+def test_profile_reminder_goes_to_people_under_halfway_and_names_what_is_missing(settings):
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    early = _person("early")
+    InvestorProfile.objects.create(user=early, full_name="Ana Costa", handle="ana")
+    done = _person("done")
+    unlock(done)
+
+    call_command("send_profile_reminder")
+
+    assert len(mail.outbox) == 1
+    message = mail.outbox[0]
+    assert message.to == ["early@example.com"]
+    assert message.subject == "Your Beedero profile is still under halfway"
+    assert "Who you are" in message.body
+    assert "Ana, your" in message.body
+    html_body = message.alternatives[0][0]
+    assert "Finish my profile" in html_body
+    assert "Unsubscribe from weekly emails" in html_body
+
+
+@pytest.mark.django_db
+def test_profile_reminder_skips_people_who_opted_out_or_are_not_real_members(settings):
+    settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+    opted_out = _person("quiet")
+    InvestorProfile.objects.create(user=opted_out, full_name="Quiet Person", handle="quiet")
+    NotificationPreference.objects.create(user=opted_out, digest_email=False)
+    staff = _person("staff", internal=True)
+    InvestorProfile.objects.create(user=staff, full_name="Staff Person", handle="staff")
+    gone = _person("gone", active=False)
+    InvestorProfile.objects.create(user=gone, full_name="Gone Person", handle="gone")
+
+    call_command("send_profile_reminder")
 
     assert len(mail.outbox) == 0

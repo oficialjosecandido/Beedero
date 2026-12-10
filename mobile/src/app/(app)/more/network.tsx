@@ -38,7 +38,17 @@ export default function NetworkScreen() {
   }
 
   useEffect(() => {
-    reload();
+    // Loads directly instead of calling `reload`: that one blanks the list
+    // first, and a synchronous setState in an effect body is what
+    // react-hooks/set-state-in-effect rejects. On mount there is nothing to
+    // blank anyway — `data` starts null, which is the spinner.
+    let live = true;
+    loadNetwork().then((result) => {
+      if (live) setData(result);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
 
   async function run(id: number, action: (id: number) => Promise<{ ok: true } | { detail: string }>) {

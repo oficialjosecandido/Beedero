@@ -1,0 +1,20 @@
+name: Weekly profile reminder
+
+on:
+  schedule:
+    # Monday, after the other weekly mail, so a person is not hit three times at once.
+    - cron: "45 8 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run send_profile_reminder
+        run: |
+          curl -fsS -X POST "${{ secrets.BEEDERO_API_URL }}/api/internal/run-job/" \
+            -H "X-Management-Secret: ${{ secrets.MANAGEMENT_SECRET }}" \
+            -H "X-Management-Job: send_profile_reminder"

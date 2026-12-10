@@ -17,24 +17,36 @@ export default function CofounderScreen() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
+  function apply(result: Awaited<ReturnType<typeof loadCofounder>>) {
+    if ('detail' in result) {
+      setError(result.detail);
+      setDeck([]);
+      return;
+    }
+    setError(null);
+    setActive(result.active);
+    setDeck(result.deck);
+    setCandidates(result.candidates);
+    setMatches(result.matches);
+  }
+
   function reload() {
     setDeck(null);
-    loadCofounder().then((result) => {
-      if ('detail' in result) {
-        setError(result.detail);
-        setDeck([]);
-        return;
-      }
-      setError(null);
-      setActive(result.active);
-      setDeck(result.deck);
-      setCandidates(result.candidates);
-      setMatches(result.matches);
-    });
+    loadCofounder().then(apply);
   }
 
   useEffect(() => {
-    reload();
+    // Loads directly instead of calling `reload`: that one blanks the deck
+    // first, and a synchronous setState in an effect body is what
+    // react-hooks/set-state-in-effect rejects. On mount the deck is already
+    // null, which is the spinner.
+    let live = true;
+    loadCofounder().then((result) => {
+      if (live) apply(result);
+    });
+    return () => {
+      live = false;
+    };
   }, []);
 
   async function choose(card: Builder, liked: boolean) {
@@ -94,7 +106,7 @@ export default function CofounderScreen() {
               </View>
             </View>
           ) : (
-            <Text style={styles.hint}>No more people in today's deck.</Text>
+            <Text style={styles.hint}>No more people in today&apos;s deck.</Text>
           )
         ) : null}
 

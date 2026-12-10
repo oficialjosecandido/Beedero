@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -175,11 +175,25 @@ function PostCard({ item, onCommentCount }: { item: FeedItem; onCommentCount?: (
   const [commentError, setCommentError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
+  // Follow the server's numbers when the feed reloads with new ones for this
+  // post, adjusting state during render as React documents rather than in an
+  // effect. Flattened to a string because `reaction_counts` is a fresh object
+  // on every reload, so comparing the object would reset on every one.
+  const fromServer = [
+    item.id,
+    item.viewer_reaction ?? '',
+    item.reaction_counts.like,
+    item.reaction_counts.insight,
+    item.reaction_counts.congrats,
+    item.comment_count,
+  ].join(':');
+  const [seen, setSeen] = useState(fromServer);
+  if (seen !== fromServer) {
+    setSeen(fromServer);
     setLocalReaction(item.viewer_reaction);
     setCounts(item.reaction_counts);
     setCommentCount(item.comment_count);
-  }, [item.id, item.viewer_reaction, item.reaction_counts, item.comment_count]);
+  }
 
   async function toggle(kind: 'like' | 'insight') {
     const next = reaction === kind ? null : kind;
@@ -366,8 +380,7 @@ export default function FeedScreen() {
   const [postError, setPostError] = useState<string | null>(null);
   const loadingMore = useRef(false);
 
-  const load = useCallback(async () => {
-    const [page, who] = await Promise.all([loadFeed(), loadViewer()]);
+  function apply(page: Awaited<ReturnType<typeof loadFeed>>, who: Viewer) {
     setViewer(who);
     if ('detail' in page) {
       setError(page.detail);
@@ -378,15 +391,25 @@ export default function FeedScreen() {
     setError(null);
     setItems(page.items);
     setCursor(page.nextCursor);
-  }, []);
+  }
 
   useEffect(() => {
-    load();
-  }, [load]);
+    // The fetch is started here and the state set in the callback:
+    // react-hooks/set-state-in-effect rejects an effect that calls a
+    // component function which sets state, however deep behind an await.
+    let live = true;
+    Promise.all([loadFeed(), loadViewer()]).then(([page, who]) => {
+      if (live) apply(page, who);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   async function refresh() {
     setRefreshing(true);
-    await load();
+    const [page, who] = await Promise.all([loadFeed(), loadViewer()]);
+    apply(page, who);
     setRefreshing(false);
   }
 

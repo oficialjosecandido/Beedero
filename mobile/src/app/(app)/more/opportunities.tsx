@@ -1,13 +1,5 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput } from 'react-native';
 
 import { Detail } from '@/components/detail';
 import { Brand, FontFamily, Spacing } from '@/constants/theme';
@@ -16,8 +8,16 @@ import { applyToJob, loadJobs, type Job } from '@/lib/more';
 export default function OpportunitiesScreen() {
   const [draft, setDraft] = useState('');
   const [query, setQuery] = useState('');
-  const [jobs, setJobs] = useState<Job[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  // The results carry the search they answered, so "loading" is derived from
+  // comparing it with the live query instead of being set at the top of the
+  // effect — which react-hooks/set-state-in-effect rejects. A reply for an
+  // old search can't paint over a newer one either.
+  const [loaded, setLoaded] = useState<{ query: string; jobs: Job[]; error: string | null } | null>(
+    null,
+  );
+  const current = loaded?.query === query ? loaded : null;
+  const jobs = current?.jobs ?? null;
+  const error = current?.error ?? null;
   const [open, setOpen] = useState<Job | null>(null);
   const [note, setNote] = useState('');
   const [sending, setSending] = useState(false);
@@ -30,20 +30,17 @@ export default function OpportunitiesScreen() {
   }, [draft]);
 
   useEffect(() => {
-    let active = true;
-    setJobs(null);
+    let live = true;
     loadJobs(query).then((result) => {
-      if (!active) return;
-      if ('detail' in result) {
-        setError(result.detail);
-        setJobs([]);
-        return;
-      }
-      setError(null);
-      setJobs(result.items);
+      if (!live) return;
+      setLoaded(
+        'detail' in result
+          ? { query, jobs: [], error: result.detail }
+          : { query, jobs: result.items, error: null },
+      );
     });
     return () => {
-      active = false;
+      live = false;
     };
   }, [query]);
 

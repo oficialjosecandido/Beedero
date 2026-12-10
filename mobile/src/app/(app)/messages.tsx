@@ -143,7 +143,7 @@ export default function MessagesScreen() {
           <Text style={styles.title}>{open ? open.name : 'Messages'}</Text>
           {!open ? (
             <Text style={styles.subtitle}>
-              Conversations with people you're connected to, and with co-founder matches.
+              Conversations with people you&apos;re connected to, and with co-founder matches.
             </Text>
           ) : null}
         </View>

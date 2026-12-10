@@ -35,6 +35,7 @@ def run_management_job(request):
         "check_milestones": ("check_milestones", []),
         "send_weekly_digest": ("send_weekly_digest", []),
         "send_personal_digest": ("send_personal_digest", []),
+        "send_profile_reminder": ("send_profile_reminder", []),
         "send_investor_alerts": ("send_investor_alerts", []),
         "expire_jobs": ("expire_jobs", []),
         "team_invite_upkeep": ("team_invite_upkeep", []),

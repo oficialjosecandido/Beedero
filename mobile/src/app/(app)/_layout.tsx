@@ -4,9 +4,12 @@ import { Tabs } from 'expo-router';
 import { Brand, FontFamily } from '@/constants/theme';
 
 function tabIcon(name: keyof typeof Ionicons.glyphMap) {
-  return ({ color, size }: { color: unknown; size: number }) => (
-    <Ionicons name={name} color={typeof color === 'string' ? color : '#ffffff'} size={size} />
-  );
+  // Named rather than an arrow: React DevTools and react/display-name both
+  // want a name on a component built by a factory.
+  function TabIcon({ color, size }: { color: unknown; size: number }) {
+    return <Ionicons name={name} color={typeof color === 'string' ? color : '#ffffff'} size={size} />;
+  }
+  return TabIcon;
 }
 
 export default function AppLayout() {

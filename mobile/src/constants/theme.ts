@@ -3,25 +3,8 @@
  * lives on the dark surface, with one yellow.
  */
 
-export const Colors = {
-  light: {
-    text: '#ffffff',
-    background: '#111319',
-    backgroundElement: '#15181f',
-    backgroundSelected: '#171a20',
-    textSecondary: 'rgba(255, 255, 255, 0.45)',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#111319',
-    backgroundElement: '#15181f',
-    backgroundSelected: '#171a20',
-    textSecondary: 'rgba(255, 255, 255, 0.45)',
-  },
-} as const;
-
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
-
+/* No light/dark pair: the product is one dark surface on every platform, and
+   app.json pins `userInterfaceStyle` to dark to match. */
 export const Brand = {
   black: '#050604',
   yellow: '#f9de4a',
@@ -52,5 +35,3 @@ export const Spacing = {
   six: 64,
 } as const;
 
-export const BottomTabInset = 88;
-export const MaxContentWidth = 800;

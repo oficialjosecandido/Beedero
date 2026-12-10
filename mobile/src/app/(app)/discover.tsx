@@ -59,9 +59,14 @@ function ConnectButton({ person }: { person: PersonCard }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  // Follow the server's status when the list reloads with a new one for this
+  // person — during render, as React documents, rather than in an effect.
+  const fromServer = `${person.id}:${person.connection}`;
+  const [seen, setSeen] = useState(fromServer);
+  if (seen !== fromServer) {
+    setSeen(fromServer);
     setStatus(person.connection);
-  }, [person.id, person.connection]);
+  }
 
   async function connect() {
     if (busy || status !== 'none') return;
@@ -200,11 +205,16 @@ export default function DiscoverScreen() {
     return () => clearTimeout(handle);
   }, [draft]);
 
-  const load = useCallback(async () => {
-    const id = ++requestId.current;
-    if (tab === 'people') {
-      const page = await searchPeople({ q: query, city });
-      if (id !== requestId.current) return;
+  // What the lists on screen are an answer to. The spinner is derived from
+  // comparing it with the live selection, rather than blanking the lists at
+  // the top of the effect — which react-hooks/set-state-in-effect rejects.
+  const key = `${tab}|${query}|${city}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const stale = loadedKey !== key;
+
+  const applyPeople = useCallback(
+    (page: Awaited<ReturnType<typeof searchPeople>>) => {
+      setLoadedKey(key);
       if ('detail' in page) {
         setError(page.detail);
         setPeople([]);
@@ -215,29 +225,52 @@ export default function DiscoverScreen() {
       setPeople(page.items);
       setSuggestions(page.suggestions);
       setNextOffset(page.nextOffset);
+    },
+    [key],
+  );
+
+  const applyOrgs = useCallback(
+    (page: Awaited<ReturnType<typeof searchOrgs>>) => {
+      setLoadedKey(key);
+      if ('detail' in page) {
+        setError(page.detail);
+        setOrgs([]);
+        setNextOffset(null);
+        return;
+      }
+      setError(null);
+      setOrgs(page.items);
+      setNextOffset(page.nextOffset);
+    },
+    [key],
+  );
+
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    if (tab === 'people') {
+      const page = await searchPeople({ q: query, city });
+      if (id === requestId.current) applyPeople(page);
       return;
     }
     const page = await searchOrgs({ q: query });
-    if (id !== requestId.current) return;
-    if ('detail' in page) {
-      setError(page.detail);
-      setOrgs([]);
-      setNextOffset(null);
-      return;
-    }
-    setError(null);
-    setOrgs(page.items);
-    setNextOffset(page.nextOffset);
-  }, [tab, query, city]);
+    if (id === requestId.current) applyOrgs(page);
+  }, [tab, query, city, applyPeople, applyOrgs]);
 
   useEffect(() => {
+    // The fetch is started here and the state set in the callback: the rule
+    // above also rejects an effect that calls `load`, whose body sets state.
+    const id = ++requestId.current;
     loadingMore.current = false;
-    setNextOffset(null);
-    if (tab === 'people') setPeople(null);
-    else setOrgs(null);
-    setError(null);
-    load();
-  }, [load, tab]);
+    if (tab === 'people') {
+      searchPeople({ q: query, city }).then((page) => {
+        if (id === requestId.current) applyPeople(page);
+      });
+      return;
+    }
+    searchOrgs({ q: query }).then((page) => {
+      if (id === requestId.current) applyOrgs(page);
+    });
+  }, [tab, query, city, applyPeople, applyOrgs]);
 
   async function refresh() {
     setRefreshing(true);
@@ -246,7 +279,9 @@ export default function DiscoverScreen() {
   }
 
   async function loadMorePeople() {
-    if (nextOffset === null || loadingMore.current) return;
+    // `nextOffset` still belongs to the previous search until the new one
+    // lands, so paging has to wait for it.
+    if (stale || nextOffset === null || loadingMore.current) return;
     loadingMore.current = true;
     const page = await searchPeople({ q: query, city, offset: nextOffset });
     loadingMore.current = false;
@@ -262,7 +297,7 @@ export default function DiscoverScreen() {
   }
 
   async function loadMoreOrgs() {
-    if (nextOffset === null || loadingMore.current) return;
+    if (stale || nextOffset === null || loadingMore.current) return;
     loadingMore.current = true;
     const page = await searchOrgs({ q: query, offset: nextOffset });
     loadingMore.current = false;
@@ -277,8 +312,10 @@ export default function DiscoverScreen() {
     setNextOffset(page.nextOffset);
   }
 
-  const list = tab === 'people' ? people : orgs;
-  const showSuggestions = tab === 'people' && !query && suggestions.length > 0;
+  // null is the spinner, so a list still answering an older search reads as
+  // loading instead of showing the wrong rows.
+  const list = stale ? null : tab === 'people' ? people : orgs;
+  const showSuggestions = !stale && tab === 'people' && !query && suggestions.length > 0;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -343,7 +380,7 @@ export default function DiscoverScreen() {
                 ))}
               </View>
             ) : null}
-            {error ? <Text style={styles.error}>{error}</Text> : null}
+            {!stale && error ? <Text style={styles.error}>{error}</Text> : null}
           </View>
         }
         ListEmptyComponent={
