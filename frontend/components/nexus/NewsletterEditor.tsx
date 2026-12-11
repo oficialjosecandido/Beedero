@@ -38,7 +38,7 @@ export function NewDraftButton() {
   );
 }
 
-function ProgressBar({ progress }: { progress: SendProgress }) {
+function ProgressBar({ progress, tracksOpens }: { progress: SendProgress; tracksOpens: boolean }) {
   const done = progress.sent + progress.failed;
   const pct = progress.total ? Math.round((done / progress.total) * 100) : 0;
   return (
@@ -47,6 +47,7 @@ function ProgressBar({ progress }: { progress: SendProgress }) {
         <span>
           {progress.sent} sent{progress.failed ? ` · ${progress.failed} failed` : ""}
           {progress.pending ? ` · ${progress.pending} to go` : ""}
+          {tracksOpens ? ` · ${progress.opened} opened` : ""}
           {progress.unsubscribed ? ` · ${progress.unsubscribed} unsubscribed` : ""}
         </span>
         <span>{pct}%</span>
@@ -190,7 +191,7 @@ export function NewsletterEditor({ initial, segments }: { initial: NewsletterSen
               <Badge tone={send.status === "sent" ? "good" : "warn"}>{send.status}</Badge>
               {send.recipients} recipients · {send.segment_label}
             </p>
-            <ProgressBar progress={send.progress} />
+            <ProgressBar progress={send.progress} tracksOpens={send.tracks_opens} />
             {send.status === "sending" && (
               <p className="mt-2 text-[11px] text-white/45">Keep this page open while it sends. Closed early? The daily job finishes it.</p>
             )}

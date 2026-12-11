@@ -63,6 +63,7 @@ export default async function NewsletterPage({ searchParams }: { searchParams: P
                   {send.status !== "draft" && send.progress && (
                     <span>
                       {send.progress.sent}/{send.progress.total} sent
+                      {send.tracks_opens ? ` · ${send.progress.opened} opened` : ""}
                       {send.progress.failed ? ` · ${send.progress.failed} failed` : ""}
                       {send.progress.unsubscribed ? ` · ${send.progress.unsubscribed} left` : ""}
                     </span>
@@ -72,6 +73,11 @@ export default async function NewsletterPage({ searchParams }: { searchParams: P
               </li>
             ))}
           </ul>
+        )}
+        {home.sends.some((send) => send.status !== "draft" && !send.tracks_opens) && (
+          <p className="mt-3 text-[11px] leading-4 text-white/40">
+            Opens are counted on emails sent from now on. Earlier ones went out without it, so there is no number for them.
+          </p>
         )}
       </Panel>
 

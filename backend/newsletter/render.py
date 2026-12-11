@@ -66,10 +66,13 @@ def footer_for(kind: str, unsubscribe_url: str | None) -> str:
     )
 
 
-def newsletter_html(*, kind: str, subject: str, body: str, unsubscribe_url: str | None = None) -> str:
+def newsletter_html(
+    *, kind: str, subject: str, body: str, unsubscribe_url: str | None = None, pixel_url: str | None = None
+) -> str:
     return wrap_email(
         eyebrow="Service announcement" if kind == "announcement" else "Newsletter",
         title=subject,
         body_html=render_markdown(body),
         footer_html=footer_for(kind, unsubscribe_url),
+        pixel_url=pixel_url,
     )

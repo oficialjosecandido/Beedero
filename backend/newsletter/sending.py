@@ -7,6 +7,7 @@ send that stops half way resumes where it stopped.
 """
 
 import logging
+from urllib.parse import quote
 
 import sentry_sdk
 from django.conf import settings
@@ -24,6 +25,7 @@ from .render import newsletter_html
 logger = logging.getLogger(__name__)
 
 UNSUBSCRIBE_SALT = "newsletter-unsubscribe"
+OPEN_SALT = "newsletter-open"
 BATCH_SIZE = 25
 
 
@@ -40,6 +42,28 @@ def unsubscribe_urls(delivery_id: int) -> tuple[str, str]:
     page = f"{settings.FRONTEND_URL.rstrip('/')}/unsubscribe?token={token}"
     one_click = f"{settings.BACKEND_URL}/api/newsletter/unsubscribe/?token={token}"
     return page, one_click
+
+
+def open_token(delivery_id: int) -> str:
+    return signing.dumps(delivery_id, salt=OPEN_SALT)
+
+
+def open_pixel_url(delivery_id: int) -> str:
+    token = quote(open_token(delivery_id), safe="")
+    return f"{settings.BACKEND_URL}/api/newsletter/pixel.gif?token={token}"
+
+
+def record_open(token: str) -> None:
+    """First time this copy of the email is fetched, count one person.
+
+    A bad token still does nothing visible: the view always returns the gif,
+    so a scanner can't tell a real link from a fake one.
+    """
+    try:
+        delivery_id = signing.loads(token, salt=OPEN_SALT)
+    except signing.BadSignature:
+        return
+    NewsletterDelivery.objects.filter(pk=delivery_id, opened_at__isnull=True).update(opened_at=timezone.now())
 
 
 def unsubscribe(token: str) -> NewsletterDelivery:
@@ -74,7 +98,10 @@ def _message(send: NewsletterSend, to: str, delivery_id: int | None) -> EmailMul
     page_url = one_click = None
     if delivery_id is not None and send.kind == NewsletterSend.Kind.NEWSLETTER:
         page_url, one_click = unsubscribe_urls(delivery_id)
-    html = newsletter_html(kind=send.kind, subject=send.subject, body=send.body, unsubscribe_url=page_url)
+    pixel_url = open_pixel_url(delivery_id) if delivery_id is not None else None
+    html = newsletter_html(
+        kind=send.kind, subject=send.subject, body=send.body, unsubscribe_url=page_url, pixel_url=pixel_url
+    )
     headers = {}
     if one_click:
         headers = {"List-Unsubscribe": f"<{one_click}>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"}
@@ -122,21 +149,26 @@ def queue(send: NewsletterSend, *, expected_count: int) -> NewsletterSend:
         locked.status = NewsletterSend.Status.SENDING
         locked.queued_at = timezone.now()
         locked.recipient_count = len(rows)
+        locked.tracks_opens = True
         locked.save()
     return locked
 
 
 def progress(send: NewsletterSend) -> dict:
     counts = {status: 0 for status in NewsletterDelivery.Status.values}
-    for status in send.deliveries.values_list("status", flat=True):
+    opened = unsubscribed = 0
+    for status, opened_at, unsubscribed_at in send.deliveries.values_list("status", "opened_at", "unsubscribed_at"):
         counts[status] += 1
+        opened += opened_at is not None
+        unsubscribed += unsubscribed_at is not None
     return {
         "status": send.status,
         "total": send.recipient_count,
         "sent": counts["sent"],
         "failed": counts["failed"],
         "pending": counts["pending"],
-        "unsubscribed": send.deliveries.filter(unsubscribed_at__isnull=False).count(),
+        "opened": opened,
+        "unsubscribed": unsubscribed,
     }
 
 

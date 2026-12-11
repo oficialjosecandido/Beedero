@@ -1,5 +1,7 @@
 """Consent, audiences, sending in batches and unsubscribing."""
 
+import re
+
 import pytest
 from django.core import mail
 
@@ -137,6 +139,33 @@ def test_a_test_send_goes_only_to_the_admin(as_admin, admin, subscribers):
     as_admin.post(f"/api/nexus/newsletter/{created['id']}/test/")
     assert [m.to for m in mail.outbox] == [[admin.email]]
     assert mail.outbox[0].subject.startswith("[TEST]")
+    assert "pixel.gif" not in mail.outbox[0].alternatives[0][0]
+
+
+@pytest.mark.django_db
+def test_opening_the_email_counts_one_person(api, as_admin, admin, subscribers):
+    created = draft(as_admin)
+    as_admin.post(f"/api/nexus/newsletter/{created['id']}/send/", {"expected_count": 30}, format="json")
+    html = mail.outbox[0].alternatives[0][0]
+    match = re.search(r"/api/newsletter/pixel\.gif\?token=([^\"&]+)", html)
+    assert match
+    api.force_authenticate(None)
+    response = api.get(f"/api/newsletter/pixel.gif?token={match.group(1)}")
+    assert response.status_code == 200
+    assert response["Content-Type"] == "image/gif"
+    delivery = NewsletterDelivery.objects.get(email=mail.outbox[0].to[0])
+    assert delivery.opened_at is not None
+    opened_at = delivery.opened_at
+    api.get(f"/api/newsletter/pixel.gif?token={match.group(1)}")
+    delivery.refresh_from_db()
+    assert delivery.opened_at == opened_at
+    forged = api.get("/api/newsletter/pixel.gif?token=forged")
+    assert forged.status_code == 200
+    assert forged["Content-Type"] == "image/gif"
+    api.force_authenticate(admin)
+    row = next(send for send in as_admin.get("/api/nexus/newsletter/").json()["sends"] if send["id"] == created["id"])
+    assert row["tracks_opens"] is True
+    assert row["progress"]["opened"] == 1
 
 
 @pytest.mark.django_db

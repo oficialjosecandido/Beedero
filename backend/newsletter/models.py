@@ -56,6 +56,9 @@ class NewsletterSend(models.Model):
     audience = models.CharField(max_length=20, choices=Audience.choices, blank=True, default="")
     recipient_count = models.PositiveIntegerField(default=0)
     failed_count = models.PositiveIntegerField(default=0)
+    # False on sends made before the open pixel existed, so a zero is not
+    # shown as "nobody opened it".
+    tracks_opens = models.BooleanField(default=False)
     sent_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True)
     sent_at = models.DateTimeField(auto_now_add=True)  # when the row was created
     updated_at = models.DateTimeField(auto_now=True, null=True)
@@ -86,6 +89,7 @@ class NewsletterDelivery(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING, db_index=True)
     error = models.CharField(max_length=300, blank=True, default="")
     sent_at = models.DateTimeField(null=True, blank=True)
+    opened_at = models.DateTimeField(null=True, blank=True)
     unsubscribed_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:

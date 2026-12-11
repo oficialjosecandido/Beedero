@@ -247,6 +247,7 @@ export type SendProgress = {
   sent: number;
   failed: number;
   pending: number;
+  opened: number;
   unsubscribed: number;
 };
 
@@ -263,6 +264,7 @@ export type NewsletterSendRow = {
   author: string;
   recipients: number;
   failed: number;
+  tracks_opens: boolean;
   progress?: SendProgress;
   body?: string;
   preview_html?: string;

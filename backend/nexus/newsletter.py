@@ -39,6 +39,7 @@ def _send(row: NewsletterSend, *, full: bool = False) -> dict:
         "author": row.sent_by.email if row.sent_by_id else "",
         "recipients": row.recipient_count,
         "failed": row.failed_count,
+        "tracks_opens": row.tracks_opens,
     }
     if row.status != NewsletterSend.Status.DRAFT:
         data["progress"] = sending.progress(row)
