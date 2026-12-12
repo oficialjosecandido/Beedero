@@ -1,7 +1,28 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { router, Tabs } from 'expo-router';
+import { useEffect } from 'react';
 
 import { Brand, FontFamily } from '@/constants/theme';
+
+function openNotification(response: Notifications.NotificationResponse) {
+  const link = response.notification.request.content.data?.link;
+  if (typeof link !== 'string') return;
+  if (link.startsWith('/messages')) {
+    router.push('/messages');
+    return;
+  }
+  if (link.startsWith('/dashboard/') || link.startsWith('/o/')) {
+    const slug = link.split('/').filter(Boolean)[1];
+    if (slug) router.push({ pathname: '/more/organisations/[slug]', params: { slug } });
+    return;
+  }
+  if (link.startsWith('/notifications')) {
+    router.push('/more/notifications');
+    return;
+  }
+  router.push('/');
+}
 
 function tabIcon(name: keyof typeof Ionicons.glyphMap) {
   // Named rather than an arrow: React DevTools and react/display-name both
@@ -13,6 +34,11 @@ function tabIcon(name: keyof typeof Ionicons.glyphMap) {
 }
 
 export default function AppLayout() {
+  useEffect(() => {
+    const opened = Notifications.addNotificationResponseReceivedListener(openNotification);
+    return () => opened.remove();
+  }, []);
+
   return (
     <Tabs
       screenOptions={{

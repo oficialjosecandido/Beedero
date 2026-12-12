@@ -1,7 +1,7 @@
 from unittest.mock import patch
 
 import pytest
-from django.db import connection
+from django.db import IntegrityError, connection
 from django.test import RequestFactory
 from rest_framework.test import APIClient
 
@@ -84,6 +84,20 @@ def test_a_nexus_delete_by_staff_bypasses_row_level_security():
 def test_staff_using_the_product_stay_ordinary_viewers():
     staff = User.objects.create_user(username="boss", email="boss@beedero.test", password="x", is_staff=True)
     assert _guc_during("/api/messaging/conversations/", firebase_user=staff) == (str(staff.id), "0")
+
+
+@pytest.mark.django_db
+def test_a_refused_delete_is_json_not_an_html_page():
+    def get_response(request):
+        raise IntegrityError("accounts_user still referenced")
+
+    request = RequestFactory().post("/api/nexus/users/4/delete/")
+    middleware = RLSViewerMiddleware(get_response)
+    with patch("orgs.middleware._authenticated_user", return_value=None):
+        response = middleware(request)
+    assert response.status_code == 500
+    assert response["Content-Type"].startswith("application/json")
+    assert b"related record" in response.content
 
 
 @pytest.mark.django_db

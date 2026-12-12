@@ -99,7 +99,7 @@ function parse(res: Response, text: string) {
     } catch {
       body = {
         detail: text.trimStart().startsWith("<!")
-          ? "Server returned HTML instead of JSON — is BACKEND_URL correct and the API route deployed?"
+          ? `The API crashed (HTTP ${res.status}) and returned a web page instead of an error.`
           : text.slice(0, 200),
       };
     }

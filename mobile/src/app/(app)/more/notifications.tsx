@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { Detail } from '@/components/detail';
 import { Brand, FontFamily, Spacing } from '@/constants/theme';
 import { loadNotices, markNoticesRead, type Notice } from '@/lib/more';
+import { disablePush, enablePush, pushPreference } from '@/lib/push';
 
 export default function NotificationsScreen() {
   const [items, setItems] = useState<Notice[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [push, setPush] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
 
   function reload() {
     loadNotices().then((result) => {
@@ -23,7 +26,22 @@ export default function NotificationsScreen() {
 
   useEffect(() => {
     reload();
+    pushPreference()
+      .then(setPush)
+      .catch(() => setPush(false));
   }, []);
+
+  async function togglePush(value: boolean) {
+    setPushBusy(true);
+    setError(null);
+    const problem = value ? await enablePush() : await disablePush();
+    setPushBusy(false);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setPush(value);
+  }
 
   async function open(item: Notice) {
     if (item.read) return;
@@ -42,6 +60,19 @@ export default function NotificationsScreen() {
   return (
     <Detail title="Notifications">
       <ScrollView contentContainerStyle={styles.list}>
+        <View style={styles.pushRow}>
+          <View style={styles.pushText}>
+            <Text style={styles.title}>Push on this phone</Text>
+            <Text style={styles.body}>Matches, requests and messages, same as the website.</Text>
+          </View>
+          <Switch
+            value={push}
+            disabled={pushBusy}
+            onValueChange={togglePush}
+            trackColor={{ false: 'rgba(255,255,255,0.2)', true: Brand.yellow }}
+            thumbColor={Brand.white}
+          />
+        </View>
         {unread ? (
           <Pressable onPress={markAll} style={styles.mark}>
             <Text style={styles.markLabel}>Mark all read</Text>
@@ -66,6 +97,16 @@ export default function NotificationsScreen() {
 
 const styles = StyleSheet.create({
   list: { paddingHorizontal: Spacing.four, paddingBottom: 120, gap: Spacing.two },
+  pushRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    borderWidth: 1,
+    borderColor: Brand.border,
+    padding: Spacing.three,
+    marginBottom: Spacing.two,
+  },
+  pushText: { flex: 1, gap: 4 },
   mark: { alignSelf: 'flex-start', marginBottom: Spacing.two },
   markLabel: { color: Brand.yellow, fontFamily: FontFamily.bold, fontSize: 13 },
   card: { borderWidth: 1, borderColor: Brand.border, padding: Spacing.three, gap: 6 },

@@ -79,9 +79,9 @@ class NotificationPreference(models.Model):
 
 
 class PushSubscription(models.Model):
-    """One row per registered device/browser FCM token. A user may have
-    several (phone + laptop); tokens are removed on 404/invalid responses
-    from FCM, not just on explicit opt-out."""
+    """One row per device. The website stores an FCM token; the phone app
+    stores an Expo push token. A person may have several. A token that the
+    provider says is dead is removed, not only on an explicit opt-out."""
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, related_name="push_subscriptions", on_delete=models.CASCADE

@@ -48,7 +48,7 @@ Five tabs, matching the website's mobile bar:
 | Discover | `src/app/(app)/discover.tsx` | `/discovery/people/`, `/discovery/`, `/connections/requests/`, `/orgs/<slug>/follow/` |
 | Messages | `src/app/(app)/messages.tsx` | `/conversations/`, `/conversations/<id>/messages/` |
 | My profile | `src/app/(app)/profile.tsx` | `/auth/me/`, `/experience/`, `/investors/me/` |
-| More | `src/app/(app)/more/` | network, notifications, opportunities, co-founder |
+| More | `src/app/(app)/more/` | organisations, network, notifications, opportunities, co-founder |
 
 `More` holds what the bar has no room for, the same four destinations the website puts behind its own More button.
 
@@ -67,9 +67,11 @@ npx eas-cli@latest submit --profile production --platform ios
 
 `ios/` and `android/` are not in the repo on purpose — Expo generates them from `app.json` at build time. Configure native behaviour there or in a config plugin, never by editing generated folders.
 
-A development build (`npx expo run:ios`) additionally needs `npx expo install expo-dev-client`. It is only necessary once the app uses a native module that Expo Go does not bundle; everything here today runs in Expo Go.
+Push and a development build need `npx expo install expo-dev-client`, then `npx expo run:ios` or `npx expo run:android`. Expo Go on Android cannot register for remote push (SDK 53 and later).
+
+`eas init` (once, while logged in to Expo) writes `extra.eas.projectId` into `app.json`. Without that id the phone cannot fetch a push token. Store submission still needs your Apple and Google accounts: certificates, an App Store app, and a Play service account. Those are not in the repo.
 
 ## Not here yet
 
-- **Push notifications.** The backend already accepts a token at `/notifications/push-token/`; the app never registers one. It needs `expo-notifications`, a development build, and FCM and APNs credentials on the EAS side.
-- **Organisation dashboards.** Reading an org page works through Discover; managing one is still web-only.
+- **The full organisation editor.** More → Organisations shows the plan, the team, updates and roles, and can publish an update. The public profile, checkout and the data room stay on the website.
+- **Creating an organisation**, which is still the website's flow.

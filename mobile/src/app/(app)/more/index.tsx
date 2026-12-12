@@ -7,6 +7,12 @@ import { Brand, FontFamily, Spacing } from '@/constants/theme';
 
 const ITEMS = [
   {
+    href: '/more/organisations',
+    title: 'Organisations',
+    body: 'The ones you belong to: plan, team, updates and roles.',
+    icon: 'business-outline',
+  },
+  {
     href: '/more/network',
     title: 'My network',
     body: "People you're connected to, and requests waiting on you.",

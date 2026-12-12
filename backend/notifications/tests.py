@@ -1,3 +1,4 @@
+import json
 from datetime import date, timedelta
 
 import pytest
@@ -19,7 +20,8 @@ from .milestones import (
     check_org_anniversary_milestone,
     check_round_closed_milestone,
 )
-from .models import DigestSend, Notification, NotificationPreference
+from .models import DigestSend, Notification, NotificationPreference, PushSubscription
+from .push import send_push
 from .services import notify, notify_milestone
 from .views import digest_pixel_token, digest_unsubscribe_token
 
@@ -468,3 +470,43 @@ def test_profile_reminder_skips_people_who_opted_out_or_are_not_real_members(set
     call_command("send_profile_reminder")
 
     assert len(mail.outbox) == 0
+
+
+class _Body:
+    def __init__(self, payload):
+        self.payload = payload
+
+    def read(self):
+        return json.dumps(self.payload).encode()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+@pytest.mark.django_db
+def test_a_phone_token_is_sent_through_expo_and_a_dead_one_is_dropped(owner, monkeypatch):
+    PushSubscription.objects.create(user=owner, token="ExponentPushToken[live]")
+    PushSubscription.objects.create(user=owner, token="ExponentPushToken[gone]")
+    seen = {}
+
+    def urlopen(request, timeout=10):
+        seen["body"] = json.loads(request.data.decode())
+        return _Body(
+            {
+                "data": [
+                    {"status": "ok"},
+                    {"status": "error", "details": {"error": "DeviceNotRegistered"}},
+                ]
+            }
+        )
+
+    monkeypatch.setattr("notifications.push.urllib.request.urlopen", urlopen)
+    send_push(owner, title="New message", body="Ana wrote", link="/messages")
+    assert [item["to"] for item in seen["body"]] == ["ExponentPushToken[live]", "ExponentPushToken[gone]"]
+    assert seen["body"][0]["data"] == {"link": "/messages"}
+    assert list(PushSubscription.objects.filter(user=owner).values_list("token", flat=True)) == [
+        "ExponentPushToken[live]"
+    ]

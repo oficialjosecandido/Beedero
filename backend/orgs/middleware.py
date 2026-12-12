@@ -1,4 +1,5 @@
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
+from django.http import JsonResponse
 
 from accounts.firebase_auth import FirebaseIDTokenAuthentication
 
@@ -94,14 +95,25 @@ class RLSViewerMiddleware:
         # is still AnonymousUser here, because the Firebase token is only
         # resolved above.
         is_staff = _staff_bypass(request, firebase_user)
-        with transaction.atomic():
-            with connection.cursor() as cursor:
-                cursor.execute("SET LOCAL beedero.viewer_id = %s", [viewer_id])
-                cursor.execute(
-                    "SELECT set_config('beedero.is_staff', %s, true)",
-                    ["1" if is_staff else "0"],
-                )
-            response = self.get_response(request)
+        try:
+            with transaction.atomic():
+                with connection.cursor() as cursor:
+                    cursor.execute("SET LOCAL beedero.viewer_id = %s", [viewer_id])
+                    cursor.execute(
+                        "SELECT set_config('beedero.is_staff', %s, true)",
+                        ["1" if is_staff else "0"],
+                    )
+                response = self.get_response(request)
+        except IntegrityError:
+            # The foreign key is checked at COMMIT, after the view has already
+            # built a 200. Django would turn that into an HTML 500, which the
+            # Nexus reports as "returned HTML instead of JSON".
+            if not request.path.startswith("/api/"):
+                raise
+            return JsonResponse(
+                {"detail": "The database refused this because a related record could not be removed."},
+                status=500,
+            )
         return response
 
 
