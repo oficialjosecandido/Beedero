@@ -194,17 +194,33 @@ def test_identity_saves_name_city_country_and_headline(signed_in, person):
     assert profile.city_key == "lisbon"
 
 
-def test_identity_requires_a_city(signed_in):
+def test_identity_does_not_ask_for_a_city(signed_in, person):
+    _profile(person, city="Lisboa")
     res = signed_in.post(
         "/api/onboarding/",
         {"step": "identity", "full_name": "Ana Silva", "country": "PT"},
         format="json",
     )
 
-    # §6.1: "Declarada no onboarding, nunca deduzida do IP" — so a blank city
-    # has to come back as a question, because there is no other way to get it.
-    assert res.status_code == 400
-    assert "city" in res.json()
+    # The onboarding screen no longer collects a city. Leaving the key out
+    # must not wipe one already stored, and must not invent one either.
+    assert res.status_code == 200
+    assert InvestorProfile.objects.get(user=person).city == "Lisboa"
+
+
+def test_a_public_address_is_checked_before_they_submit(signed_in, person):
+    _other("taken")
+    _live_org("acme")
+    _profile(person, handle="mine")
+
+    def check(handle):
+        return signed_in.get("/api/onboarding/handle/", {"handle": handle}).json()
+
+    assert check("") == {"available": None}
+    assert check("freshname") == {"available": True}
+    assert check("mine") == {"available": True}
+    assert check("taken") == {"available": False, "detail": "That handle is taken."}
+    assert check("acme") == {"available": False, "detail": "That handle is taken."}
 
 
 def test_identity_requires_a_country(signed_in):

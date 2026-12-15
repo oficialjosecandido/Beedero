@@ -1,0 +1,23 @@
+name: Beedero
+
+# What CodeQL looks at. The workflow's `paths` filters only decide whether the
+# workflow runs; the scope of the analysis is set here.
+
+paths-ignore:
+  # Dependencies and build output. Scanning them produces findings about code
+  # nobody here can fix, which is the fastest way to make a scanner ignored.
+  - "**/node_modules"
+  - "**/venv"
+  - "**/.venv"
+  - frontend/.next
+  - backend/staticfiles
+  - backend/htmlcov
+  # Migrations are generated and routinely contain raw SQL on purpose.
+  - backend/**/migrations
+
+# Query suites. The default suite is the high-precision one; `security-extended`
+# adds lower-precision rules that find more and cry wolf more. Start here, read
+# a few weeks of alerts, then widen:
+#
+#   queries:
+#     - uses: security-extended

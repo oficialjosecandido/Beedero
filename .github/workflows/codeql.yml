@@ -1,0 +1,63 @@
+name: CodeQL
+
+# SAST. Free on this repository because it is public — the same analysis on a
+# private repository needs GitHub Advanced Security, which is paid.
+#
+# Findings land in Security → Code scanning as alerts, and on a pull request as
+# annotations. They do not fail the job: the job only fails if the analysis
+# itself breaks. That is deliberate and matches how a scanner should be
+# introduced — read the alerts, dismiss the false positives with a reason, and
+# only make a rule blocking once it has earned it.
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  schedule:
+    # Weekly, so newly published rules are run against code that has not
+    # changed. Most of what a scanner finds on a quiet repository arrives this
+    # way rather than through a commit.
+    - cron: "27 4 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    name: Analyze ${{ matrix.language }}
+    runs-on: ubuntu-latest
+    permissions:
+      # Needed to upload the results to code scanning.
+      security-events: write
+      actions: read
+      contents: read
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # One analysis per language, so a failure in one does not hide the
+          # other. `javascript-typescript` covers frontend/ and mobile/ in the
+          # same run.
+          - language: python
+            build-mode: none
+          - language: javascript-typescript
+            build-mode: none
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Initialise CodeQL
+        uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.language }}
+          build-mode: ${{ matrix.build-mode }}
+          config-file: ./.github/codeql/config.yml
+
+      - name: Analyse
+        uses: github/codeql-action/analyze@v4
+        with:
+          # Keeps the two language runs apart in the alert list, which is what
+          # a monorepo needs.
+          category: "/language:${{ matrix.language }}"

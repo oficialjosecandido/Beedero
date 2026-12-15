@@ -9,7 +9,7 @@ import type { OnboardingState } from "@/lib/types";
 import { IdentityForm } from "./IdentityForm";
 
 /**
- * Account setup is a single screen: name, handle, city, optional headline.
+ * Account setup is a single screen: name, public address, country, optional headline.
  * Older multi-step URLs (?step=intents|experience|suggestions) redirect here.
  *
  * The layout is the Figma's split screen — dark panel with the display line on
@@ -20,7 +20,7 @@ import { IdentityForm } from "./IdentityForm";
 export const metadata: Metadata = {
   ...pageMetadata({
     title: "Set up your profile",
-    description: "Your name, public address, and the city you work from.",
+    description: "Your name, public address, and country.",
     path: "/onboarding",
   }),
   ...noIndexMetadata,

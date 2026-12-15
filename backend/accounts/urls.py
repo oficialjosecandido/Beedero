@@ -10,6 +10,7 @@ urlpatterns = [
     path("auth/me/", views.MeView.as_view()),
     path("me/badges/", badges.BadgeCountsView.as_view()),
     path("onboarding/", onboarding_views.OnboardingView.as_view()),
+    path("onboarding/handle/", onboarding_views.OnboardingHandleView.as_view()),
     path("onboarding/intents/", onboarding_views.OnboardingIntentOptionsView.as_view()),
     path("onboarding/suggestions/", onboarding_views.OnboardingSuggestionsView.as_view()),
     path("investors/me/", views.InvestorProfileView.as_view()),

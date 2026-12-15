@@ -1,7 +1,12 @@
+import re
+
+import sentry_sdk
 from django.db import IntegrityError, connection, transaction
 from django.http import JsonResponse
 
 from accounts.firebase_auth import FirebaseIDTokenAuthentication
+
+_CONSTRAINT_NAME = re.compile(r'constraint "([^"]+)"')
 
 _authentication = FirebaseIDTokenAuthentication()
 
@@ -104,16 +109,19 @@ class RLSViewerMiddleware:
                         ["1" if is_staff else "0"],
                     )
                 response = self.get_response(request)
-        except IntegrityError:
+        except IntegrityError as exc:
             # The foreign key is checked at COMMIT, after the view has already
             # built a 200. Django would turn that into an HTML 500, which the
-            # Nexus reports as "returned HTML instead of JSON".
+            # Nexus reports as "returned HTML instead of JSON". The constraint
+            # name is the only clue to which row refused; the page is staff-only.
             if not request.path.startswith("/api/"):
                 raise
-            return JsonResponse(
-                {"detail": "The database refused this because a related record could not be removed."},
-                status=500,
-            )
+            sentry_sdk.capture_exception(exc)
+            detail = "The database refused this because a related record could not be removed."
+            match = _CONSTRAINT_NAME.search(str(exc))
+            if match:
+                detail = f"{detail} ({match.group(1)})"
+            return JsonResponse({"detail": detail}, status=500)
         return response
 
 

@@ -101,6 +101,29 @@ def _handle_suggestion(profile) -> str:
     return base
 
 
+def handle_availability(user, raw: str) -> dict:
+    """Whether this public address can be claimed, checked while they type.
+
+    Their own current handle counts as free: going back and saving again is
+    not a conflict. An empty field is neither free nor taken — the form just
+    hasn't got an address yet.
+    """
+    profile = _profile(user)
+    candidate = (raw or "").strip().lower().lstrip("@")
+    if not candidate:
+        return {"available": None}
+    if not valid_handle(candidate):
+        return {
+            "available": False,
+            "detail": "A handle can only use lowercase letters and numbers.",
+        }
+    if candidate == (profile.handle or ""):
+        return {"available": True}
+    if public_id_taken(candidate, exclude_profile_pk=profile.pk):
+        return {"available": False, "detail": "That handle is taken."}
+    return {"available": True}
+
+
 def clean_handle(value: str, *, profile) -> str:
     """Validate a handle the person typed. Returns "" for "leave it alone"."""
     candidate = (value or "").strip().lower().lstrip("@")
@@ -125,11 +148,16 @@ def save_identity(
     *,
     full_name: str = "",
     handle: str = "",
-    city: str = "",
+    city: str | None = None,
     country: str = "",
     headline: str = "",
 ) -> dict:
-    """Identity step. Name, city and country are required; handle is suggested."""
+    """Identity step. Name and country are required; the handle is suggested.
+
+    City is no longer asked on this screen. `None` means the request didn't
+    mention it, so a city already stored is left alone. A string, including
+    an empty one, is what they sent and is written as-is.
+    """
     profile = _profile(user)
 
     name = (full_name or "").strip()[:MAX_NAME]
@@ -141,12 +169,6 @@ def save_identity(
     if profile.full_name and name != profile.full_name:
         name = profile.full_name
 
-    city_value = clean_city((city or "").strip()[:MAX_CITY])
-    if not city_value:
-        # §6.1: declared, never inferred from the IP — so a blank one cannot be
-        # quietly filled in, and asking is the only way to get it.
-        raise OnboardingError("Tell us your base city.", field="city")
-
     # ISO 3166-1 alpha-2 — same field the profile form writes.
     country_value = (country or "").strip().upper()
     if len(country_value) != 2 or not country_value.isalpha():
@@ -157,10 +179,13 @@ def save_identity(
         raise OnboardingError("Your handle can no longer be changed.", field="handle")
 
     profile.full_name = name
-    profile.city = city_value
     profile.country = country_value
     profile.headline = (headline or "").strip()[:MAX_HEADLINE]
-    fields = ["full_name", "city", "country", "headline"]
+    fields = ["full_name", "country", "headline"]
+    if city is not None:
+        # Still declared, never inferred: a blank value stays blank.
+        profile.city = clean_city(city.strip()[:MAX_CITY])
+        fields.append("city")
     if new_handle:
         profile.handle = new_handle
         fields.append("handle")

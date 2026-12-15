@@ -66,11 +66,13 @@ class OnboardingView(APIView):
         step = request.data.get("step")
         try:
             if step == "identity":
+                # City left out of the body means "don't touch it". Sending
+                # the key, even empty, writes it.
                 data = onboarding.save_identity(
                     request.user,
                     full_name=str(request.data.get("full_name") or ""),
                     handle=str(request.data.get("handle") or ""),
-                    city=str(request.data.get("city") or ""),
+                    city=str(request.data.get("city") or "") if "city" in request.data else None,
                     country=str(request.data.get("country") or ""),
                     headline=str(request.data.get("headline") or ""),
                 )
@@ -92,6 +94,15 @@ class OnboardingView(APIView):
             return Response(body, status=status.HTTP_400_BAD_REQUEST)
 
         return Response(data)
+
+
+class OnboardingHandleView(APIView):
+    """GET /api/onboarding/handle/?handle= — free or taken, while they type."""
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        return Response(onboarding.handle_availability(request.user, request.query_params.get("handle", "")))
 
 
 class OnboardingIntentOptionsView(APIView):

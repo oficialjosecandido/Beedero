@@ -1,5 +1,6 @@
 import { FeedHome } from "./FeedHome";
 import { FeedRightColumn } from "./FeedRightColumn";
+import { ProfileUpdateNotice } from "./ProfileUpdateNotice";
 import type { FeedItem } from "./types";
 import { ApiError, apiFetch, safeFetch } from "@/lib/api";
 import { redirect } from "next/navigation";
@@ -14,7 +15,11 @@ type InvestorPost = {
 };
 
 type ChecklistItem = { key: string; done: boolean; hint: string; weight: number };
-type Vitality = { completeness: number; checklist: ChecklistItem[] };
+type Vitality = {
+  completeness: number;
+  checklist: ChecklistItem[];
+  ladder?: { percent: number };
+};
 type InvestorProfile = {
   full_name?: string;
   headline?: string;
@@ -51,10 +56,9 @@ export default async function FeedPage() {
   } = { organizations: [], people: [] };
 
   try {
-    // Start the critical path together. /auth/me resolves first so we can
-    // skip the heavy vitality call for complete profiles; unused warm-up
-    // fetches (trending / recent-org-updates / orgs) used to sit in this
-    // Promise.all and stretch feed?_rsc to the slowest of eight backends.
+    // Vitality is always loaded: the ladder percent decides the profile
+    // warning, and a profile can be "complete" (name, headline, country)
+    // and still be at or under 50%.
     const mePromise = apiFetch<Me>("/auth/me/");
     const feedPromise = apiFetch<{ items: FeedItem[]; next_cursor: string | null }>("/feed/");
     const postsPromise = safeFetch(apiFetch<InvestorPost[]>("/investors/me/posts/"), []);
@@ -65,14 +69,14 @@ export default async function FeedPage() {
       }>("/recommendations/"),
       { organizations: [], people: [] }
     );
+    const vitalityPromise = safeFetch(apiFetch<Vitality>("/investors/me/vitality/"), null);
 
     me = await mePromise;
-    const needsVitality = !me.investor_profile?.is_complete;
     const [feed, posts, recRes, vitalityRes] = await Promise.all([
       feedPromise,
       postsPromise,
       recPromise,
-      needsVitality ? safeFetch(apiFetch<Vitality>("/investors/me/vitality/"), null) : Promise.resolve(null),
+      vitalityPromise,
     ]);
     ({ items, next_cursor } = feed);
     myPosts = posts;
@@ -103,8 +107,11 @@ export default async function FeedPage() {
       ends_at: post.ends_at,
     }));
 
+  const profilePercent = vitality?.ladder?.percent ?? null;
+
   return (
     <>
+      <ProfileUpdateNotice percent={profilePercent} />
       <div className="flex items-end justify-between gap-4">
         <div>
           <p className="text-[10px] font-black uppercase tracking-[0.2em] text-beedero-yellow">Feed</p>

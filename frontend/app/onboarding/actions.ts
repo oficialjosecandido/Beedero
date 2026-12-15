@@ -3,28 +3,42 @@
 import { redirect } from "next/navigation";
 
 import { ApiError, apiFetch } from "@/lib/api";
+import { fieldErrors } from "@/lib/billing-errors";
 import { firstScreenUrl } from "@/lib/onboarding";
 import type { OnboardingState } from "@/lib/types";
 
-function message(err: unknown, fallback: string): string {
-  if (err instanceof ApiError) {
-    const body = err.body as Record<string, unknown> | null;
-    for (const value of Object.values(body ?? {})) {
-      if (typeof value === "string") return value;
-      if (Array.isArray(value) && typeof value[0] === "string") return value[0];
-    }
-    return fallback;
+export type IdentityFormError = { handle?: string; form?: string };
+
+function failure(err: unknown): IdentityFormError {
+  if (!(err instanceof ApiError)) throw err;
+  const errors = fieldErrors(err);
+  if (errors.handle) return { handle: errors.handle };
+  return { form: errors.detail ?? "Could not save this." };
+}
+
+export type HandleCheck = { available: boolean | null; detail?: string };
+
+/** Asked while the address is typed, so a taken one is refused before submit. */
+export async function checkHandleAction(handle: string): Promise<HandleCheck> {
+  try {
+    return await apiFetch<HandleCheck>(
+      `/onboarding/handle/?handle=${encodeURIComponent(handle)}`
+    );
+  } catch {
+    return { available: null };
   }
-  throw err;
 }
 
 /**
- * The only onboarding screen — name, handle, city, country, optional headline.
+ * The only onboarding screen — name, handle, country, optional headline.
  *
  * After identity we mark the flow complete and land on the feed / first screen.
  * Connect still needs the full ladder; Discover only needs a name + handle.
  */
-export async function saveIdentityAction(_prev: string | null, formData: FormData) {
+export async function saveIdentityAction(
+  _prev: IdentityFormError | null,
+  formData: FormData
+): Promise<IdentityFormError | null> {
   try {
     await apiFetch("/onboarding/", {
       method: "POST",
@@ -32,13 +46,12 @@ export async function saveIdentityAction(_prev: string | null, formData: FormDat
         step: "identity",
         full_name: String(formData.get("full_name") ?? "").trim(),
         handle: String(formData.get("handle") ?? "").trim(),
-        city: String(formData.get("city") ?? "").trim(),
         country: String(formData.get("country") ?? "").trim(),
         headline: String(formData.get("headline") ?? "").trim(),
       },
     });
   } catch (err) {
-    return message(err, "Could not save this.");
+    return failure(err);
   }
 
   let state: OnboardingState;

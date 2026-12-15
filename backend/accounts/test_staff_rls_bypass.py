@@ -58,6 +58,7 @@ def test_staff_bypass_reaches_a_policy_keyed_on_a_parent_row(db_app_role_connect
     first, second = _pair("rls-staff-msg")
     conversation = Conversation.objects.create(participant_one=first, participant_two=second)
     Message.objects.create(conversation=conversation, sender=first, body="hello")
+    Message.objects.create(conversation=conversation, sender=second, body="reply")
 
     with db_app_role_connection.cursor() as c:
         _as_admin_request(c, is_staff=False)
@@ -66,6 +67,10 @@ def test_staff_bypass_reaches_a_policy_keyed_on_a_parent_row(db_app_role_connect
 
         _as_admin_request(c, is_staff=True)
         c.execute("DELETE FROM messaging_message WHERE sender_id = %s", [first.id])
+        assert c.rowcount == 1
+        # The other person's message has to go too: the conversation is about
+        # to disappear, and its policy is a subquery on that conversation.
+        c.execute("DELETE FROM messaging_message WHERE conversation_id = %s", [conversation.id])
         assert c.rowcount == 1
         c.execute("DELETE FROM messaging_conversation WHERE id = %s", [conversation.id])
         assert c.rowcount == 1

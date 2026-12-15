@@ -206,6 +206,23 @@ def test_investor_portfolio_excludes_non_public_and_non_confirmed(org, owner, in
 
 
 @pytest.mark.django_db
+def test_deleting_the_investor_keeps_the_record_under_their_name(org, owner, investor):
+    """The Nexus delete was failing here: SET_NULL cleared the user and left
+    the name blank, and the check constraint rejected the whole account delete."""
+    from accounts.models import InvestorProfile
+
+    InvestorProfile.objects.create(user=investor, full_name="Jane Investor")
+    record = declare_investment_as_startup(
+        owner, org, investor_user=investor, amount_cents=20_000_00, invested_on=date(2024, 1, 1)
+    )
+    investor.delete()
+    record.refresh_from_db()
+    assert record.investor_user_id is None
+    assert record.investor_external_name == "Jane Investor"
+    assert InvestmentRecord.objects.filter(pk=record.pk).exists()
+
+
+@pytest.mark.django_db
 def test_investment_record_requires_xor_investor_identity(org):
     with pytest.raises(IntegrityError):
         with transaction.atomic():

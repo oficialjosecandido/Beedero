@@ -1,0 +1,39 @@
+version: 2
+
+# Software Composition Analysis, the version-update half. The other half —
+# Dependabot *alerts* for known CVEs — is a repository setting, not a file, and
+# is free on a public repository. Turn it on in Settings → Code security.
+#
+# mobile/ is deliberately absent: Expo pins its packages to the SDK release and
+# `npx expo install --fix` moves them as a set, so a lone bump of expo-router
+# breaks that alignment. Its dependencies are checked by `npm audit` in CI and
+# upgraded by bumping the SDK.
+
+updates:
+  - package-ecosystem: pip
+    directory: /backend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # One pull request for the routine bumps, separate ones for majors —
+      # which is where a breaking change actually hides.
+      backend:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      frontend:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        update-types: [minor, patch]
