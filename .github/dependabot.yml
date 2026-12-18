@@ -20,6 +20,11 @@ updates:
       # which is where a breaking change actually hides.
       backend:
         update-types: [minor, patch]
+    ignore:
+      # Django 6 requires Python >= 3.12. CI and the API image are Python 3.11,
+      # and 5.2 is the LTS line they run. Patch releases on 5.2 still open.
+      - dependency-name: "django"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: npm
     directory: /frontend

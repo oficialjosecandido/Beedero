@@ -4,14 +4,20 @@
     "slug": "beedero",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/brand/icons/icon-512.png",
+    "icon": "./assets/brand/icons/icon-1024.png",
     "scheme": "beedero",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#050604",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.beedero.app",
-      "icon": "./assets/brand/icons/icon-512.png"
+      "icon": "./assets/brand/icons/icon-1024.png",
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.beedero.app",
