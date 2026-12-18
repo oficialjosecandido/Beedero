@@ -10,6 +10,7 @@
     "backgroundColor": "#050604",
     "ios": {
       "supportsTablet": true,
+      "buildNumber": "2",
       "bundleIdentifier": "com.beedero.app",
       "icon": "./assets/brand/icons/icon-1024.png",
       "config": {
@@ -21,6 +22,7 @@
     },
     "android": {
       "package": "com.beedero.app",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#050604",
         "foregroundImage": "./assets/brand/icons/icon-maskable-512.png"

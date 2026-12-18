@@ -65,33 +65,42 @@ export function IdentityForm({ state }: { state: OnboardingState }) {
   const [error, action, pending] = useActionState(saveIdentityAction, null);
   // A taken address is said under the field. Anything else stays a form error.
   const [handle, setHandle] = useState(state.handle || state.handle_suggestion);
-  const [address, setAddress] = useState<"idle" | "checking" | "free" | "taken">("idle");
-  const [addressDetail, setAddressDetail] = useState<string | null>(null);
+  const [checked, setChecked] = useState<{
+    handle: string;
+    address: "free" | "taken" | "idle";
+    detail: string | null;
+  } | null>(null);
 
   useActionToast(error?.form ?? null, pending);
 
+  const trimmedHandle = handle.trim();
+  // "Checking" is derived from the typed value, so the effect only writes
+  // state when the lookup comes back. A synchronous setState here is what
+  // the lint rule rejects, and it is also a render the field does not need.
+  const address =
+    state.handle_locked || !trimmedHandle
+      ? "idle"
+      : checked?.handle === trimmedHandle
+        ? checked.address
+        : "checking";
+  const addressDetail = checked?.handle === trimmedHandle ? checked.detail : null;
+
   useEffect(() => {
-    if (state.handle_locked) return;
-    const value = handle.trim();
-    if (!value) {
-      setAddress("idle");
-      setAddressDetail(null);
-      return;
-    }
+    if (state.handle_locked || !trimmedHandle) return;
     let cancelled = false;
-    setAddress("checking");
     const timer = setTimeout(() => {
-      checkHandleAction(value).then((result) => {
+      checkHandleAction(trimmedHandle).then((result) => {
         if (cancelled) return;
         if (result.available === true) {
-          setAddress("free");
-          setAddressDetail(null);
+          setChecked({ handle: trimmedHandle, address: "free", detail: null });
         } else if (result.available === false) {
-          setAddress("taken");
-          setAddressDetail(result.detail ?? "That handle is taken.");
+          setChecked({
+            handle: trimmedHandle,
+            address: "taken",
+            detail: result.detail ?? "That handle is taken.",
+          });
         } else {
-          setAddress("idle");
-          setAddressDetail(null);
+          setChecked({ handle: trimmedHandle, address: "idle", detail: null });
         }
       });
     }, 250);
@@ -99,7 +108,7 @@ export function IdentityForm({ state }: { state: OnboardingState }) {
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [handle, state.handle_locked]);
+  }, [trimmedHandle, state.handle_locked]);
 
   const nameLocked = Boolean(state.full_name);
   // The typed check wins once it has an answer; the save error covers the
