@@ -11,7 +11,7 @@ button under the Security tab. It opens a private advisory that only the
 maintainers can read, and it keeps the report, the fix and the disclosure in
 one place.
 
-If that is unavailable to you, email **jose@afterburnertek.com** with
+If that is unavailable to you, email **contact@beedero.com** with
 `SECURITY` in the subject. Please do not open a public issue for a
 vulnerability.
 

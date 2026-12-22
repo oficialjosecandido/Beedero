@@ -18,6 +18,7 @@ function staticEntries(lastModified: Date): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/for-startups`, lastModified, changeFrequency: "monthly", priority: 0.95 },
     { url: `${SITE_URL}/for-companies`, lastModified, changeFrequency: "monthly", priority: 0.95 },
     { url: `${SITE_URL}/pricing`, lastModified, changeFrequency: "monthly", priority: 0.9 },
+    { url: `${SITE_URL}/olisipo`, lastModified, changeFrequency: "monthly", priority: 0.85 },
     { url: `${SITE_URL}/startups`, lastModified, changeFrequency: "daily", priority: 0.95 },
     { url: `${SITE_URL}/jobs`, lastModified, changeFrequency: "daily", priority: 0.95 },
     { url: `${SITE_URL}/register`, lastModified, changeFrequency: "monthly", priority: 0.85 },

@@ -7,14 +7,8 @@ export const LEGAL_ENTITY = {
   shareCapital: "100,00 €",
   // One address for the whole site — support, legal identification and
   // privacy. If this mailbox ever changes, it changes here and nowhere else.
-  //
-  // This is a mailbox that is actually read, which matters more than the
-  // domain it sits on. Worth revisiting: an alias hello@beedero.com →
-  // jose@afterburnertek.com would put the same inbox behind the site's own
-  // name, so the only two names a visitor meets are Beedero and the legal
-  // entity above.
-  privacyEmail: "jose@afterburnertek.com",
-  contactEmail: "jose@afterburnertek.com",
+  privacyEmail: "contact@beedero.com",
+  contactEmail: "contact@beedero.com",
   lastUpdated: "1 November 2026",
   profileViewRetention: "12 months",
   auditRetention: "24 months",

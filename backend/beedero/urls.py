@@ -35,5 +35,6 @@ urlpatterns = [
     path("api/", include("cofounder.urls")),
     path("api/", include("newsletter.urls")),
     path("api/", include("nexus.urls")),
+    path("api/", include("club.urls")),
     path("api/internal/run-job/", views.run_management_job),
 ]

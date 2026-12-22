@@ -55,6 +55,9 @@ export async function LandingPage({ primaryHref, primaryLabel }: Props) {
           <Link href="/pricing" className="text-sm font-bold text-white/60 hover:text-white">
             Pricing
           </Link>
+          <Link href="/olisipo" className="text-sm font-bold text-white/60 hover:text-white">
+            Olisipo club
+          </Link>
         </div>
         <p className="mt-6 max-w-xl text-sm leading-6 text-white/50">{REGISTRY_SCOPE}</p>
       </section>
@@ -116,6 +119,21 @@ export async function LandingPage({ primaryHref, primaryLabel }: Props) {
             ))}
           </div>
           <LandingPrivacyDemo />
+        </div>
+      </section>
+
+      {/* Olisipo — the Lisbon club, linked from the home page so a visitor
+          who came for Beedero can find the dinners without hunting. */}
+      <section className="border-y border-white/10 px-5 py-14 sm:px-8">
+        <div className="mx-auto max-w-[1100px]">
+          <h2 className="text-2xl font-black tracking-[-0.02em]">Olisipo</h2>
+          <p className="mt-4 max-w-2xl text-base leading-7 text-white/65">
+            A Beedero business club in Lisbon. A dinner a month with founders and business owners
+            who are who they say they are. First dinner in January 2027.
+          </p>
+          <Link href="/olisipo" className="mt-6 inline-block text-sm font-bold text-beedero-yellow hover:underline">
+            Apply to join the club
+          </Link>
         </div>
       </section>
 

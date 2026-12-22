@@ -314,8 +314,17 @@ export default function DiscoverScreen() {
 
   // null is the spinner, so a list still answering an older search reads as
   // loading instead of showing the wrong rows.
-  const list = stale ? null : tab === 'people' ? people : orgs;
   const showSuggestions = !stale && tab === 'people' && !query && suggestions.length > 0;
+  // The API returns the same person in suggestions and in the directory.
+  // Showing both is the duplicate: Kristijan at the top and again further down.
+  const suggestedIds = new Set(showSuggestions ? suggestions.map((person) => person.id) : []);
+  const list = stale
+    ? null
+    : tab === 'people'
+      ? people === null
+        ? null
+        : people.filter((person) => !suggestedIds.has(person.id))
+      : orgs;
 
   return (
     <SafeAreaView style={styles.safe} edges={['top']}>
@@ -386,7 +395,7 @@ export default function DiscoverScreen() {
         ListEmptyComponent={
           list === null ? (
             <ActivityIndicator color={Brand.yellow} style={styles.spinner} />
-          ) : error ? (
+          ) : error || showSuggestions ? (
             <View />
           ) : (
             <View style={styles.empty}>

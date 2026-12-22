@@ -9,7 +9,7 @@ export const REGISTRY_SCOPE =
 export const BETA_STATUS =
   'Beedero is in beta. The first startups are setting up their pages now, so there is not much here yet — that is the honest state of it rather than a soft launch.';
 
-export const CONTACT_EMAIL = 'jose@afterburnertek.com';
+export const CONTACT_EMAIL = 'contact@beedero.com';
 
 export const FOUNDER_NOTE = {
   name: 'José Cândido',

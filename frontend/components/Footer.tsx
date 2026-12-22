@@ -7,6 +7,7 @@ import { ONE_LINER, SEO_PERSONAS } from "@/lib/seo-content";
 const PRODUCT_LINKS = [
   ...SEO_PERSONAS.map((persona) => ({ href: persona.path, label: persona.navLabel })),
   { href: "/pricing", label: "Pricing" },
+  { href: "/olisipo", label: "Olisipo club" },
   { href: "/startups", label: "Discover" },
   // On every page, which is how a crawler finds /jobs without waiting for the
   // sitemap — and how a visitor who came for a company finds the roles.

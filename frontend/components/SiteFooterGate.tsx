@@ -9,6 +9,12 @@ import type { ReactNode } from "react";
  *  that a footer would hang below. */
 export function SiteFooterGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  if (pathname.startsWith("/beedero-nexus") || pathname.startsWith("/onboarding")) return null;
+  if (
+    pathname.startsWith("/beedero-nexus") ||
+    pathname.startsWith("/onboarding") ||
+    pathname.startsWith("/olisipo")
+  ) {
+    return null;
+  }
   return children;
 }
