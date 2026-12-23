@@ -17,7 +17,7 @@ python-dotenv==1.2.2
 redis==5.3.1
 requests==2.33.0
 sentry-sdk==2.64.0
-sqlparse==0.6.0
+sqlparse==0.6.1
 stripe==16.0.1
 tzdata==2026.3
 whitenoise==6.8.2
