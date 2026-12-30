@@ -45,6 +45,11 @@ function StartupCard({ org }: { org: OrgSummary }) {
             Fundraising
           </span>
         )}
+        {org.open_to_loan && (
+          <span className="rounded-full border border-beedero-border px-2 py-0.5 text-xs font-bold text-zinc-700">
+            Open to a loan
+          </span>
+        )}
       </div>
     </article>
   );

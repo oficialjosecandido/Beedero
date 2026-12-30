@@ -41,6 +41,10 @@ class Organization(models.Model):
     logo = models.ImageField(upload_to="org_logos/", blank=True, null=True)
     is_verified = models.BooleanField(default=False, db_index=True)
     is_fundraising = models.BooleanField(default=False, db_index=True)
+    # A public signal only. The loan itself is arranged outside Beedero —
+    # no amount, term or lender is stored. Independent of an equity round
+    # (`is_fundraising`), so both can be on at once.
+    open_to_loan = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     # Public attributes, directly filterable by the discovery engine (§6).

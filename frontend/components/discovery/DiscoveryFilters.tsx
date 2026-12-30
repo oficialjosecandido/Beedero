@@ -140,6 +140,7 @@ export function DiscoveryFilters({
   const geo = searchParams.get("geo") ?? "";
   const city = searchParams.get("city") ?? "";
   const fundraising = searchParams.get("fundraising") === "true";
+  const loan = searchParams.get("loan") === "true";
   // Startup (not incorporated yet) or company — lib/org-kinds.ts.
   const orgKind = searchParams.get("kind") ?? "";
   const minCredibility = searchParams.get("min_credibility") ?? "";
@@ -281,6 +282,18 @@ export function DiscoveryFilters({
             }`}
           >
             Fundraising {fundraising && "✓"}
+          </button>
+          <button
+            type="button"
+            onClick={() => push({ loan: loan ? "" : "true" })}
+            aria-pressed={loan}
+            className={`border px-3 py-2 text-xs font-bold transition ${
+              loan
+                ? "border-beedero-yellow bg-beedero-yellow text-beedero-black"
+                : "border-white/15 text-white/60"
+            }`}
+          >
+            Open to a loan {loan && "✓"}
           </button>
           {tab === "organizations" &&
             ([

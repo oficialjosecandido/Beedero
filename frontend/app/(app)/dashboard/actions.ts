@@ -141,6 +141,16 @@ export async function deleteFieldAction(_prevState: string | null, formData: For
   return null;
 }
 
+export async function setOpenToLoanAction(formData: FormData) {
+  const slug = String(formData.get("slug"));
+  await apiFetch(`/orgs/${slug}/loan/`, {
+    method: "PATCH",
+    body: { open_to_loan: formData.get("open_to_loan") === "on" },
+  });
+  revalidatePath(`/dashboard/${slug}`);
+  revalidatePath(`/o/${slug}`);
+}
+
 export async function openRoundAction(formData: FormData) {
   const slug = String(formData.get("slug"));
   await apiFetch(`/orgs/${slug}/rounds/`, {

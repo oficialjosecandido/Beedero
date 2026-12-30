@@ -44,6 +44,7 @@ export function OrgHero({
   isVerified,
   isDraft,
   isFundraising,
+  openToLoan,
   meta,
   teamCount,
   capitalRaised,
@@ -58,6 +59,7 @@ export function OrgHero({
   isVerified: boolean;
   isDraft: boolean;
   isFundraising: boolean;
+  openToLoan: boolean;
   meta: string[];
   teamCount: number;
   capitalRaised: number | null;
@@ -116,6 +118,11 @@ export function OrgHero({
           {isFundraising && (
             <span className="border border-white/25 px-4 py-2.5 text-xs font-black text-white">
               Fundraising
+            </span>
+          )}
+          {openToLoan && (
+            <span className="border border-white/25 px-4 py-2.5 text-xs font-black text-white">
+              Open to a loan
             </span>
           )}
           <Link

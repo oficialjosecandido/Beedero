@@ -40,6 +40,7 @@ def public_profile(slug: str, viewer=None) -> dict:
             "logo": org.logo.url if org.logo else None,
             "is_verified": org.is_verified,
             "is_fundraising": org.is_fundraising,
+            "open_to_loan": org.open_to_loan,
             "credibility_level": credibility_level(org),
             "freshness": freshness_label(org),
         },

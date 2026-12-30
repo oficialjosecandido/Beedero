@@ -20,8 +20,8 @@ class OrgMembershipInline(admin.TabularInline):
 
 @admin.register(Organization)
 class OrganizationAdmin(admin.ModelAdmin):
-    list_display = ["slug", "name", "status", "is_verified", "is_fundraising", "created_at"]
-    list_filter = ["status", "is_verified", "is_fundraising"]
+    list_display = ["slug", "name", "status", "is_verified", "is_fundraising", "open_to_loan", "created_at"]
+    list_filter = ["status", "is_verified", "is_fundraising", "open_to_loan"]
     search_fields = ["slug", "name"]
     ordering = ["-created_at"]
     inlines = [OrgMembershipInline]

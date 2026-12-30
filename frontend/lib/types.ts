@@ -11,6 +11,7 @@ export type OrgSummary = {
   geo?: string;
   is_verified: boolean;
   is_fundraising: boolean;
+  open_to_loan?: boolean;
   credibility_level?: number;
   freshness?: string | null;
 };

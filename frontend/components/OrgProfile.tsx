@@ -167,7 +167,7 @@ export function OrgProfile({ data }: { data: OrgProfileData }) {
         isMember={data.viewer_is_member ?? false}
       />
       <header className="flex flex-col gap-1">
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           {data.org.logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={data.org.logo} alt={`${data.org.name} logo`} className="size-12 rounded-xl border border-beedero-border object-cover" />
@@ -194,6 +194,11 @@ export function OrgProfile({ data }: { data: OrgProfileData }) {
           {data.org.is_fundraising && (
             <span className="rounded-full bg-beedero-black px-2 py-0.5 text-xs font-bold text-beedero-yellow">
               Fundraising
+            </span>
+          )}
+          {data.org.open_to_loan && (
+            <span className="rounded-full border border-beedero-border px-2 py-0.5 text-xs font-bold text-zinc-700">
+              Open to a loan
             </span>
           )}
         </div>

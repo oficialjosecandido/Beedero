@@ -25,6 +25,7 @@ export type OrgCard = {
   logo: string | null;
   verified: boolean;
   fundraising: boolean;
+  openToLoan: boolean;
 };
 
 export type PeoplePage = {
@@ -137,6 +138,7 @@ function asOrg(raw: {
   logo?: string | null;
   is_verified?: boolean;
   is_fundraising?: boolean;
+  open_to_loan?: boolean;
 }): OrgCard {
   return {
     slug: raw.slug,
@@ -149,6 +151,7 @@ function asOrg(raw: {
     logo: mediaUrl(raw.logo),
     verified: Boolean(raw.is_verified),
     fundraising: Boolean(raw.is_fundraising),
+    openToLoan: Boolean(raw.open_to_loan),
   };
 }
 

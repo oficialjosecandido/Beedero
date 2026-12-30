@@ -180,6 +180,7 @@ function OrgRow({ org }: { org: OrgCard }) {
         ) : null}
         {meta ? <Text style={styles.meta}>{meta}</Text> : null}
         {org.fundraising ? <Text style={styles.raising}>Raising</Text> : null}
+        {org.openToLoan ? <Text style={styles.raising}>Open to a loan</Text> : null}
       </View>
       <FollowButton org={org} />
     </View>

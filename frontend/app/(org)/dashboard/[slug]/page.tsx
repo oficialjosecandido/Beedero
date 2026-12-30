@@ -42,6 +42,7 @@ type OrgSummary = {
     geo: string;
     logo: string | null;
     is_fundraising: boolean;
+    open_to_loan: boolean;
     is_verified: boolean;
     credibility_level: number;
   };
@@ -390,6 +391,7 @@ export default async function DashboardOrgPage({
           isVerified: profile.org.is_verified,
           isDraft: profile.org.status === "draft",
           isFundraising: profile.org.is_fundraising,
+          openToLoan: profile.org.open_to_loan,
           meta: [
             kindLabel(kind),
             optionLabel(GEO_OPTIONS, profile.org.geo),
@@ -428,6 +430,7 @@ export default async function DashboardOrgPage({
           activities,
           events,
           isFundraising: profile.org.is_fundraising,
+          openToLoan: profile.org.open_to_loan,
           roundHistory,
           postingStatus: postingStatusData,
           stats,

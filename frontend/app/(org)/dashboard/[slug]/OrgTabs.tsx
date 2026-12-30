@@ -8,6 +8,7 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   closeRoundAction,
   createInviteAction,
+  setOpenToLoanAction,
   deleteActivityAction,
   deleteFieldAction,
   openRoundAction,
@@ -1276,6 +1277,7 @@ function FundraisingTab({
   slug,
   kind,
   isFundraising,
+  openToLoan,
   fundraiseSections,
   roundHistory,
   canEdit = true,
@@ -1283,6 +1285,7 @@ function FundraisingTab({
   slug: string;
   kind: OrgKind;
   isFundraising: boolean;
+  openToLoan: boolean;
   fundraiseSections: Section[];
   roundHistory: FundraiseRound[];
   canEdit?: boolean;
@@ -1291,6 +1294,35 @@ function FundraisingTab({
   const startup = kind === "startup";
   return (
     <div className="flex flex-col gap-4">
+      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
+        <h3 className="font-extrabold text-zinc-900">Open to a loan</h3>
+        <p className="mt-1 text-sm text-zinc-500">
+          A public signal only. The loan itself is arranged outside Beedero — we don&apos;t store
+          the amount, the term, or who lends.
+        </p>
+        {canEdit ? (
+          <form action={setOpenToLoanAction} className="mt-4 flex flex-wrap items-center gap-3">
+            <input type="hidden" name="slug" value={slug} />
+            <label className="flex items-center gap-2 text-sm font-medium text-zinc-700">
+              <input
+                type="checkbox"
+                name="open_to_loan"
+                defaultChecked={openToLoan}
+                className="size-4 rounded border-beedero-border"
+              />
+              Open to a loan
+            </label>
+            <button className="rounded-xl bg-beedero-yellow px-4 py-2 text-sm font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white">
+              Save
+            </button>
+          </form>
+        ) : (
+          <p className="mt-3 text-sm text-zinc-600">
+            {openToLoan ? "This organisation is open to a loan." : "Not open to a loan right now."}
+          </p>
+        )}
+      </div>
+
       <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
         <div className="flex items-center justify-between">
           <div>
@@ -1621,6 +1653,7 @@ export function OrgTabs({
   activities,
   events,
   isFundraising,
+  openToLoan,
   roundHistory,
   postingStatus,
   stats,
@@ -1646,6 +1679,7 @@ export function OrgTabs({
   activities: OrgActivity[];
   events: CalendarEvent[];
   isFundraising: boolean;
+  openToLoan: boolean;
   roundHistory: FundraiseRound[];
   postingStatus: PostingStatus;
   stats: Stats;
@@ -1798,6 +1832,7 @@ export function OrgTabs({
           slug={slug}
           kind={kind}
           isFundraising={isFundraising}
+          openToLoan={openToLoan}
           canEdit={canEdit}
           fundraiseSections={fundraiseSections}
           roundHistory={roundHistory}

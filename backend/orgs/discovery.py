@@ -77,6 +77,8 @@ def discover(viewer, params: dict):
         qs = qs.filter(geo=params["geo"])
     if params.get("fundraising") == "true":
         qs = qs.filter(is_fundraising=True)
+    if params.get("loan") == "true":
+        qs = qs.filter(open_to_loan=True)
 
     metric_key = params.get("metric")
     metric_min = params.get("metric_min")

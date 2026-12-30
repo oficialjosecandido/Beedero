@@ -20,7 +20,7 @@ type DiscoveryResponse = {
 function startupsPath(params: Record<string, string | undefined>, page: number) {
   const qs = new URLSearchParams();
   if (params.q) qs.set("q", params.q);
-  for (const key of ["stage", "sector", "geo", "fundraising"]) {
+  for (const key of ["stage", "sector", "geo", "fundraising", "loan"]) {
     if (params[key]) qs.set(key, params[key]!);
   }
   if (page > 1) qs.set("page", String(page));
@@ -74,7 +74,7 @@ export default async function StartupsPage({
 
   const filterQuery = new URLSearchParams();
   if (params.q) filterQuery.set("q", params.q);
-  for (const key of ["stage", "sector", "geo", "fundraising"]) {
+  for (const key of ["stage", "sector", "geo", "fundraising", "loan"]) {
     if (params[key]) filterQuery.set(key, params[key]!);
   }
 

@@ -19,6 +19,7 @@ urlpatterns = [
     path("orgs/<slug:slug>/sections/<str:kind>/fields/<str:key>/", views.SectionFieldView.as_view()),
     path("orgs/<slug:slug>/grants/", views.GrantListCreateView.as_view()),
     path("orgs/<slug:slug>/grants/<int:grant_id>/", views.GrantDetailView.as_view()),
+    path("orgs/<slug:slug>/loan/", views.OpenToLoanView.as_view()),
     path("orgs/<slug:slug>/rounds/", views.RoundOpenView.as_view()),
     path("orgs/<slug:slug>/rounds/close/", views.RoundCloseView.as_view()),
     path("orgs/<slug:slug>/posts/", views.OrgPostsView.as_view()),

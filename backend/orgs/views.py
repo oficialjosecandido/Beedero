@@ -951,6 +951,25 @@ class GrantDetailView(OrgLookupMixin, APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
+class OpenToLoanView(OrgLookupMixin, APIView):
+    """PATCH /api/orgs/<slug>/loan/ — the public "open to a loan" signal.
+
+    Beedero stores only the flag. Amount, term and lender stay off the
+    platform. Independent of an equity round.
+    """
+
+    permission_classes = [permissions.IsAuthenticated, IsOrgOwnerOrAdmin]
+
+    def patch(self, request, slug):
+        org = self.get_org()
+        value = request.data.get("open_to_loan")
+        if not isinstance(value, bool):
+            return Response({"open_to_loan": "Send true or false."}, status=status.HTTP_400_BAD_REQUEST)
+        org.open_to_loan = value
+        org.save(update_fields=["open_to_loan"])
+        return Response({"open_to_loan": org.open_to_loan})
+
+
 class RoundOpenView(OrgLookupMixin, APIView):
     """§4: GET/POST /api/orgs/<slug>/rounds/ — history of rounds, and opening a
     new one (creates restricted fundraise sections, grants access to
