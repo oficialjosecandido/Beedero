@@ -99,6 +99,7 @@ const nextConfig: NextConfig = {
   // Profile/ logo uploads go through Server Actions (multipart). Default 1MB
   // rejects most phone photos before our action runs.
   experimental: {
+    agentUpgrade: "security",
     serverActions: {
       bodySizeLimit: "5mb",
     },
