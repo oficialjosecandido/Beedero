@@ -37,3 +37,12 @@ mobile/android/
 # Archives dropped in the working tree: LinkedIn exports, design hand-offs.
 # They are somebody's personal data or a one-off, and neither belongs in git.
 *.zip
+
+# LinkedIn scraping sandbox — contains the owner's LinkedIn data export
+# (Connections.csv, Invitations.csv …), scraper caches and enriched JSON
+# with other people's names and URLs. Nothing in here should ever leave
+# this machine: the only clean path from LinkedIn to the DB goes through
+# `python manage.py import_linkedin_orgs`, which drops personal data by
+# policy (see accounts/linkedin_import.py). The scripts themselves live
+# only in this folder too, on purpose — recreating them is cheap.
+linkedin-scrape/
