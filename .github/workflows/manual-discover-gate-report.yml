@@ -1,0 +1,26 @@
+name: Discover gate report
+
+# Prints, per organisation, which requirement keeps it out of Discover: live,
+# plan, or one of rungs 1–4 of the ladder (orgs/ladder.py `listed_in_discover`).
+# Read-only — it changes nothing. Run it when /startups looks emptier than the
+# number of organisations you know exist.
+#
+# The report is the `output` field of the JSON response, so it lands in this
+# job's log.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run discover_gate_report
+        run: |
+          curl -fsS -X POST "${{ secrets.BEEDERO_API_URL }}/api/internal/run-job/" \
+            -H "X-Management-Secret: ${{ secrets.MANAGEMENT_SECRET }}" \
+            -H "X-Management-Job: discover_gate_report" \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["output"])'

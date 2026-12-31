@@ -28,6 +28,40 @@ export const dynamic = "force-dynamic";
 
 const SECTIONS = ["identity", "about", "experience", "skills", "investing"];
 
+type ProfilePagePayload = {
+  me: Me;
+  orgs: { slug: string; name: string }[];
+  vitality: Vitality | null;
+  experiences: Experience[];
+  affiliations: { items: AffiliationSummary[] };
+  onboarding: OnboardingState | null;
+  badge_embed: { html: string; profile_url: string; badge_url: string; json_url: string } | null;
+};
+
+async function loadProfilePage(): Promise<ProfilePagePayload> {
+  try {
+    return await apiFetch<ProfilePagePayload>("/me/profile-page/");
+  } catch (err) {
+    if (!(err instanceof ApiError) || err.status !== 404) throw err;
+  }
+
+  const [me, orgs, vitality, experiences, affiliations, onboarding, badge_embed] = await Promise.all([
+    apiFetch<Me>("/auth/me/"),
+    safeFetch(apiFetch<{ slug: string; name: string }[]>("/orgs/"), []),
+    safeFetch(apiFetch<Vitality>("/investors/me/vitality/"), null),
+    safeFetch(apiFetch<Experience[]>("/experience/"), [] as Experience[]),
+    safeFetch(apiFetch<{ items: AffiliationSummary[] }>("/affiliations/mine/"), { items: [] }),
+    safeFetch(apiFetch<OnboardingState>("/onboarding/"), null),
+    safeFetch(
+      apiFetch<{ html: string; profile_url: string; badge_url: string; json_url: string }>(
+        "/investors/me/badge-embed/"
+      ),
+      null
+    ),
+  ]);
+  return { me, orgs, vitality, experiences, affiliations, onboarding, badge_embed };
+}
+
 type MembershipSkill = { id: number; skill: string; status: string };
 type PersonMembership = {
   id: number;
@@ -75,22 +109,14 @@ export default async function ProfilePage({
   let onboarding: OnboardingState | null = null;
   let badgeEmbed: { html: string; profile_url: string; badge_url: string; json_url: string } | null = null;
   try {
-    let affiliationsRes: { items: AffiliationSummary[] };
-    [me, orgs, vitality, experiences, affiliationsRes, onboarding, badgeEmbed] = await Promise.all([
-      apiFetch<Me>("/auth/me/"),
-      safeFetch(apiFetch<{ slug: string; name: string }[]>("/orgs/"), []),
-      safeFetch(apiFetch<Vitality>("/investors/me/vitality/"), null),
-      safeFetch(apiFetch<Experience[]>("/experience/"), [] as Experience[]),
-      safeFetch(apiFetch<{ items: AffiliationSummary[] }>("/affiliations/mine/"), { items: [] }),
-      safeFetch(apiFetch<OnboardingState>("/onboarding/"), null),
-      safeFetch(
-        apiFetch<{ html: string; profile_url: string; badge_url: string; json_url: string }>(
-          "/investors/me/badge-embed/"
-        ),
-        null
-      ),
-    ]);
-    affiliations = affiliationsRes.items;
+    const page = await loadProfilePage();
+    me = page.me;
+    orgs = page.orgs;
+    vitality = page.vitality;
+    experiences = page.experiences;
+    affiliations = page.affiliations.items;
+    onboarding = page.onboarding;
+    badgeEmbed = page.badge_embed;
   } catch (err) {
     if (err instanceof ApiError && err.status === 401) redirect("/login");
     throw err;

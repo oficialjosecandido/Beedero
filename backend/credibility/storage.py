@@ -111,6 +111,18 @@ def upload_private_credential_document(file, *, user_id: int) -> str:
     return _upload(data, f"credentials/{user_id}/{uuid.uuid4().hex}.pdf")
 
 
+def delete_private_document(blob_name: str) -> None:
+    """Removes a submitted document once review is finished. Missing blobs
+    are ignored so a retry after a partial delete still clears the row."""
+    from azure.core.exceptions import ResourceNotFoundError
+
+    container = _blob_service_client().get_container_client(settings.AZURE_DOCS_PRIVATE_CONTAINER)
+    try:
+        container.delete_blob(blob_name)
+    except ResourceNotFoundError:
+        return
+
+
 def private_doc_url(blob_name: str, minutes: int = 10) -> str:
     sas = generate_blob_sas(
         account_name=settings.AZURE_ACCOUNT_NAME,

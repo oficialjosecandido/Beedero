@@ -49,11 +49,11 @@ export function BadgeEmbedPanel({
   }
 
   return (
-    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-6 shadow-sm">
+    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-6 text-beedero-white shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h3 className="font-extrabold text-zinc-900">Your badge</h3>
-          <p className="mt-1 text-sm text-zinc-500">
+          <h3 className="font-extrabold text-beedero-white">Your badge</h3>
+          <p className="mt-1 text-sm text-white/55">
             Embed a live badge on your site — it links to your public Beedero profile.
           </p>
         </div>
@@ -66,17 +66,17 @@ export function BadgeEmbedPanel({
       <div className="mt-4 flex flex-col gap-4 lg:flex-row lg:items-center">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={embed.badge_url} alt="Beedero profile badge" className="h-12 w-auto" />
-        <div className="text-sm text-zinc-600">
+        <div className="text-sm text-white/70">
           <a
             href={embed.verify_url}
             target="_blank"
             rel="noreferrer"
-            className="inline-flex font-semibold text-beedero-black underline decoration-beedero-yellow decoration-2 underline-offset-4"
+            className="inline-flex font-semibold text-beedero-white underline decoration-beedero-yellow decoration-2 underline-offset-4"
           >
             Preview public profile
           </a>
           {badge.valid_until && badge.level > 0 && (
-            <p className="mt-1 text-xs text-subtle">
+            <p className="mt-1 text-xs text-white/50">
               {badge.days_until_expiry != null && badge.days_until_expiry <= 30
                 ? `Expires in ${badge.days_until_expiry} days`
                 : `Valid until ${formatDate(badge.valid_until)}`}
@@ -85,9 +85,9 @@ export function BadgeEmbedPanel({
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl border border-beedero-border bg-zinc-50 p-3">
-        <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Embed code</p>
-        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all text-xs text-zinc-700">
+      <div className="mt-4 rounded-xl border border-beedero-border bg-white/5 p-3">
+        <p className="text-xs font-bold uppercase tracking-wide text-white/55">Embed code</p>
+        <pre className="mt-2 overflow-x-auto whitespace-pre-wrap break-all text-xs text-white/80">
           {embed.html}
         </pre>
         <button
@@ -129,14 +129,14 @@ export function PresenceSignalsPanel({
   }
 
   return (
-    <div className="rounded-2xl border-2 border-beedero-border bg-gradient-to-br from-beedero-yellow/20 to-beedero-white p-6 shadow-sm">
-      <h3 className="font-extrabold text-zinc-900">Who&apos;s looking this week</h3>
-      <p className="mt-1 text-sm text-zinc-500">
+    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-6 text-beedero-white shadow-sm">
+      <h3 className="font-extrabold text-beedero-white">Who&apos;s looking this week</h3>
+      <p className="mt-1 text-sm text-white/55">
         Aggregated signals from the last {presence.since_days} days — no names shown here.
       </p>
       <ul className="mt-3 flex flex-col gap-1.5">
         {lines.map((line) => (
-          <li key={line} className="text-sm font-semibold text-beedero-black">
+          <li key={line} className="text-sm font-semibold text-beedero-white">
             {line}
           </li>
         ))}

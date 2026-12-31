@@ -23,7 +23,7 @@ export function DeleteOrgSection({ slug, name }: { slug: string; name: string })
 
   return (
     <section aria-labelledby="delete-org-title" className="mt-2 border-t border-beedero-border pt-5">
-      <h2 id="delete-org-title" className="text-xs font-bold uppercase tracking-[0.14em] text-subtle">
+      <h2 id="delete-org-title" className="text-xs font-bold uppercase tracking-[0.14em] text-white/50">
         Close this organisation
       </h2>
 
@@ -38,24 +38,24 @@ export function DeleteOrgSection({ slug, name }: { slug: string; name: string })
       ) : (
         <form
           action={formAction}
-          className="mt-3 flex flex-col gap-3 rounded-2xl border-2 border-red-300 bg-white p-5 sm:max-w-lg"
+          className="mt-3 flex flex-col gap-3 rounded-2xl border-2 border-red-300 bg-beedero-black p-5 text-white sm:max-w-lg"
         >
           <input type="hidden" name="slug" value={slug} />
-          <p className="text-sm leading-6 text-beedero-black">
+          <p className="text-sm leading-6 text-white">
             This deletes the public profile, the team, updates, events, jobs, verifications and the
             data room. Everyone loses access immediately and the link stops working. It can&apos;t be
             undone.
           </p>
-          <p className="text-sm leading-6 text-subtle">
+          <p className="text-sm leading-6 text-white/60">
             A plan paid by card is cancelled with Stripe at the same moment — the rest of the period
             isn&apos;t refunded. Invoices already paid are kept, for the accounting.
           </p>
-          <label className="text-xs text-subtle">
+          <label className="text-xs text-white/60">
             Type <b className="text-red-600">{name}</b> to confirm
             <input
               name="confirm"
               autoComplete="off"
-              className="mt-2 w-full rounded-xl border border-beedero-border bg-white px-3 py-2.5 text-sm text-beedero-black outline-none transition-colors focus:border-red-400 focus:ring-2 focus:ring-red-200"
+              className="mt-2 w-full rounded-xl border border-beedero-border bg-black px-3 py-2.5 text-sm text-white outline-none transition-colors focus:border-red-400 focus:ring-2 focus:ring-red-200"
             />
           </label>
           {error && (
@@ -75,7 +75,7 @@ export function DeleteOrgSection({ slug, name }: { slug: string; name: string })
               type="button"
               onClick={() => setConfirming(false)}
               disabled={pending}
-              className="rounded-xl border border-beedero-border px-4 py-2.5 text-xs font-bold hover:bg-beedero-yellow disabled:opacity-50"
+              className="rounded-xl border border-white/30 px-4 py-2.5 text-xs font-bold text-white hover:bg-beedero-yellow hover:text-beedero-black disabled:opacity-50"
             >
               Cancel
             </button>

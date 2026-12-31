@@ -19,7 +19,10 @@ from orgs.models import OrgField, OrgMembership, OrgSection, Visibility
 
 from .models import Verification, VerificationType
 from .nif import nif_is_valid
-from .storage import upload_private_document
+from .storage import delete_private_document, upload_private_document
+
+MAX_REGISTRY_DOCUMENTS = 5
+MAX_DOCUMENT_DESCRIPTION = 500
 
 # valid_until policy (doc §5). Tax/SS clearance aren't here — their validity
 # is printed on the certificate itself and read from payload at approval time.
@@ -31,13 +34,42 @@ _ANNUAL_VALIDITY = {
 FINANCIAL_FIELD_KEYS = ("revenue_fy", "net_income_fy", "equity_fy", "fiscal_year")
 
 
+def _registry_submission(payload: dict, files: dict) -> dict:
+    if not nif_is_valid(payload.get("nif", "")):
+        raise ValidationError("Invalid NIF.")
+    description = str(payload.get("description") or "").strip()
+    if not description:
+        raise ValidationError("Describe what you are uploading.")
+    if len(description) > MAX_DOCUMENT_DESCRIPTION:
+        raise ValidationError("Keep the description under 500 characters.")
+    if not files:
+        raise ValidationError("Upload at least one PDF.")
+    if len(files) > MAX_REGISTRY_DOCUMENTS:
+        raise ValidationError("Upload at most 5 PDFs.")
+    payload["description"] = description
+    payload.pop("access_code", None)
+    return payload
+
+
+def purge_verification_documents(verification: Verification) -> None:
+    """Deletes the uploaded files once analysis is finished, then drops the
+    blob references so the row no longer points at a document."""
+    for ref in verification.document_refs:
+        blob = ref.get("blob")
+        if blob:
+            delete_private_document(blob)
+    if verification.document_refs:
+        verification.document_refs = []
+        verification.save(update_fields=["document_refs"])
+
+
 def submit_verification(org, user, type_: str, payload: dict, files: dict) -> Verification:
     """Reuses an existing PENDING row for a resubmission (so re-editing
     before review doesn't spam the queue with duplicates); a verification
     that was already VERIFIED/REJECTED/EXPIRED always starts a fresh row,
     so review history for the org is never overwritten."""
-    if type_ == VerificationType.COMPANY_REGISTRY and not nif_is_valid(payload.get("nif", "")):
-        raise ValidationError("Invalid NIF.")
+    if type_ == VerificationType.COMPANY_REGISTRY:
+        payload = _registry_submission(payload, files)
 
     document_refs = [
         {"field": field_name, "blob": upload_private_document(file, org_slug=org.slug)}
@@ -48,6 +80,7 @@ def submit_verification(org, user, type_: str, payload: dict, files: dict) -> Ve
     if pending:
         pending.payload = payload
         if document_refs:
+            purge_verification_documents(pending)
             pending.document_refs = document_refs
         pending.submitted_by = user
         pending.save()
@@ -127,6 +160,8 @@ def approve_verification(verification: Verification, reviewer) -> Verification:
     verification.reviewed_at = timezone.now()
     verification.valid_until = _valid_until_for(verification)
     verification.save()
+    if verification.type == VerificationType.COMPANY_REGISTRY:
+        purge_verification_documents(verification)
 
     if verification.type == VerificationType.ANNUAL_ACCOUNTS:
         _write_financial_fields(verification.org, verification)
@@ -162,6 +197,8 @@ def reject_verification(verification: Verification, reviewer, reason: str) -> Ve
     verification.reviewed_at = timezone.now()
     verification.rejection_reason = reason
     verification.save()
+    if verification.type == VerificationType.COMPANY_REGISTRY:
+        purge_verification_documents(verification)
     notify_org_owners(
         verification.org,
         f"Your '{verification.get_type_display()}' verification was rejected: {reason}",

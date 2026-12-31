@@ -13,7 +13,7 @@ import { clearProfileSwitcherCache } from "@/lib/profile-switcher-client";
 import { createOrganisationAction } from "./actions";
 
 const inputClass =
-  "w-full border-2 border-org-ink bg-white px-3 py-2.5 text-sm text-org-ink outline-none placeholder:text-black/35 focus:ring-4 focus:ring-beedero-yellow";
+  "w-full border-2 border-white/30 bg-black px-3 py-2.5 text-sm text-white outline-none placeholder:text-white/35 focus:ring-4 focus:ring-beedero-yellow";
 
 /** The co-founder match this organisation comes from, when it does. */
 export type MatchContext = { id: number; otherName: string };
@@ -31,9 +31,9 @@ function Field({
 }) {
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
-      <span className={`${orgEyebrowClass} text-black/60`}>{label}</span>
+      <span className={`${orgEyebrowClass} text-white/60`}>{label}</span>
       {children}
-      {hint && !error && <span className="text-[11px] leading-4 text-black/50">{hint}</span>}
+      {hint && !error && <span className="text-[11px] leading-4 text-white/50">{hint}</span>}
       {error && <span className="text-xs font-bold text-[#b3261e]">{error}</span>}
     </label>
   );
@@ -63,7 +63,7 @@ function OptionSelect({
 function StepTitle({ number, title }: { number: number; title: string }) {
   return (
     <h2 className="flex items-center gap-3 text-xl font-black tracking-[-0.03em]">
-      <span className="grid size-7 place-items-center bg-org-ink text-xs text-white">{number}</span>
+      <span className="grid size-7 place-items-center bg-beedero-yellow text-xs text-org-ink">{number}</span>
       {title}
     </h2>
   );
@@ -94,7 +94,7 @@ function KindPicker({
               className={`flex min-w-0 flex-col items-start border-2 p-4 text-left transition ${
                 selected
                   ? "border-org-ink bg-org-chip shadow-[4px_4px_0_#17191f]"
-                  : "border-black/20 bg-white hover:border-org-ink"
+                  : "border-white/20 bg-black text-white hover:border-beedero-yellow"
               }`}
             >
               <span className="flex w-full items-center justify-between gap-3">
@@ -102,15 +102,15 @@ function KindPicker({
                 <span
                   aria-hidden
                   className={`grid size-5 shrink-0 place-items-center border-2 border-org-ink ${
-                    selected ? "bg-org-ink text-white" : "bg-white"
+                    selected ? "bg-org-ink text-white" : "bg-black"
                   }`}
                 >
                   {selected && <Check size={12} strokeWidth={3} />}
                 </span>
               </span>
-              <span className={`${orgEyebrowClass} mt-1 text-black/55`}>{option.short}</span>
-              <span className="mt-2 text-xs leading-5 text-black/65">{option.description}</span>
-              <ul className="mt-3 space-y-1 text-xs text-black/70">
+              <span className={`${orgEyebrowClass} mt-1 ${selected ? "text-black/55" : "text-white/55"}`}>{option.short}</span>
+              <span className={`mt-2 text-xs leading-5 ${selected ? "text-black/65" : "text-white/65"}`}>{option.description}</span>
+              <ul className={`mt-3 space-y-1 text-xs ${selected ? "text-black/70" : "text-white/70"}`}>
                 {option.points.map((point) => (
                   <li key={point} className="flex gap-2">
                     <Check size={12} strokeWidth={3} className="mt-0.5 shrink-0" aria-hidden />
@@ -118,16 +118,16 @@ function KindPicker({
                   </li>
                 ))}
               </ul>
-              <span className="mt-4 border-t border-black/15 pt-3 text-sm font-black">
+              <span className={`mt-4 border-t pt-3 text-sm font-black ${selected ? "border-black/15" : "border-white/15"}`}>
                 Free
-                <span className="font-bold text-black/55"> · for now</span>
+                <span className={`font-bold ${selected ? "text-black/55" : "text-white/55"}`}> · for now</span>
               </span>
             </button>
           );
         })}
       </div>
       {error && <p className="mt-2 text-xs font-bold text-[#b3261e]">{error}</p>}
-      <p className="mt-3 text-[11px] leading-4 text-black/55">
+      <p className="mt-3 text-[11px] leading-4 text-white/55">
         A startup becomes a company once its certidão permanente is confirmed — from Verification, in the
         workspace.
       </p>
@@ -284,7 +284,7 @@ export function OrgOnboardingForm({
           <OrgCard>
             <StepTitle number={3} title="Price" />
             <p className="mt-4 text-3xl font-black tracking-[-0.04em]">Free</p>
-            <p className="mt-2 text-sm leading-6 text-black/65">
+            <p className="mt-2 text-sm leading-6 text-white/65">
               For now. People, startups and companies — no card, and nothing to pay.
             </p>
           </OrgCard>

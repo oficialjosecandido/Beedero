@@ -951,25 +951,6 @@ class GrantDetailView(OrgLookupMixin, APIView):
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
-class OpenToLoanView(OrgLookupMixin, APIView):
-    """PATCH /api/orgs/<slug>/loan/ — the public "open to a loan" signal.
-
-    Beedero stores only the flag. Amount, term and lender stay off the
-    platform. Independent of an equity round.
-    """
-
-    permission_classes = [permissions.IsAuthenticated, IsOrgOwnerOrAdmin]
-
-    def patch(self, request, slug):
-        org = self.get_org()
-        value = request.data.get("open_to_loan")
-        if not isinstance(value, bool):
-            return Response({"open_to_loan": "Send true or false."}, status=status.HTTP_400_BAD_REQUEST)
-        org.open_to_loan = value
-        org.save(update_fields=["open_to_loan"])
-        return Response({"open_to_loan": org.open_to_loan})
-
-
 class RoundOpenView(OrgLookupMixin, APIView):
     """§4: GET/POST /api/orgs/<slug>/rounds/ — history of rounds, and opening a
     new one (creates restricted fundraise sections, grants access to
@@ -992,13 +973,16 @@ class RoundOpenView(OrgLookupMixin, APIView):
 
         serializer = FundraiseRoundSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        # Startups raise pre-seed, without a valuation (orgs/kinds.py).
+        # Startups raise pre-seed or a loan, without a valuation (orgs/kinds.py).
         check_round(org, request.data)
         round_ = serializer.save(org=org)
 
-        org.is_fundraising = True
-        org.save(update_fields=["is_fundraising"])
-        open_fundraise_sections(org)
+        loan = round_.stage == FundraiseRound.Stage.LOAN
+        org.is_fundraising = not loan
+        org.open_to_loan = loan
+        org.save(update_fields=["is_fundraising", "open_to_loan"])
+        if not loan:
+            open_fundraise_sections(org)
 
         return Response(FundraiseRoundSerializer(round_).data, status=status.HTTP_201_CREATED)
 
@@ -1017,7 +1001,8 @@ class RoundCloseView(OrgLookupMixin, APIView):
         round_.save()
 
         org.is_fundraising = False
-        org.save(update_fields=["is_fundraising"])
+        org.open_to_loan = False
+        org.save(update_fields=["is_fundraising", "open_to_loan"])
 
         # Archived, not deleted (§1): they drop out of the resolver but history stays.
         OrgSection.objects.filter(org=org, kind__in=FUNDRAISE_KINDS).update(

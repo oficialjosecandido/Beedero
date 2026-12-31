@@ -34,24 +34,24 @@ export function CofoundersTab({
           looking for a co-founder too.
         </p>
         <div className="mt-5 grid gap-3 md:grid-cols-2">
-          <div className="flex min-w-0 flex-col border-2 border-org-ink bg-white p-4">
+          <div className="flex min-w-0 flex-col border-2 border-org-ink bg-org-ink p-4 text-white">
             <Megaphone size={18} aria-hidden />
-            <p className={`${orgEyebrowClass} mt-3 text-black/55`}>Post a role</p>
+            <p className={`${orgEyebrowClass} mt-3 text-white/55`}>Post a role</p>
             <p className="mt-1 text-sm font-bold">
               {open > 0
                 ? `${open} co-founder ${open === 1 ? "role is" : "roles are"} open.`
                 : "No co-founder role open yet."}
             </p>
-            <p className="mt-1 text-xs leading-5 text-black/60">
+            <p className="mt-1 text-xs leading-5 text-white/60">
               It goes on the jobs board with {name}&apos;s page behind it. People apply, and you answer from
               here.
             </p>
           </div>
-          <div className="flex min-w-0 flex-col border-2 border-org-ink bg-white p-4">
+          <div className="flex min-w-0 flex-col border-2 border-org-ink bg-org-ink p-4 text-white">
             <UsersRound size={18} aria-hidden />
-            <p className={`${orgEyebrowClass} mt-3 text-black/55`}>Co-founder matching</p>
+            <p className={`${orgEyebrowClass} mt-3 text-white/55`}>Co-founder matching</p>
             <p className="mt-1 text-sm font-bold">Meet builders, one at a time.</p>
-            <p className="mt-1 text-xs leading-5 text-black/60">
+            <p className="mt-1 text-xs leading-5 text-white/60">
               It runs on your own profile: say what you bring and what you need, then say yes or pass.
             </p>
             <Link href="/cofounder" className={`${orgInkButtonClass} mt-4 self-start`}>

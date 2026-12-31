@@ -25,7 +25,7 @@ export const FAQ_ITEMS: FaqItem[] = [
   {
     question: "How does company verification work?",
     answer:
-      "We check the company against its certidão permanente — the Portuguese commercial registry certificate. You don't upload anything. This currently works for companies registered in Portugal.",
+      "You upload the company documents and say what they are. We analyse them, and when the analysis is finished they are removed from our database. This currently works for companies registered in Portugal.",
   },
   {
     question: "Can a startup be verified before it incorporates?",

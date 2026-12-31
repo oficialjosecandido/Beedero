@@ -3,8 +3,6 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { LoadingSpinner } from "@/components/LoadingSpinner";
-
 const MOBILE_NAV_SELECTOR = "details[data-mobile-nav]";
 
 function closeMobileNav() {
@@ -81,14 +79,12 @@ function NavigationOverlay({ pathname }: { pathname: string }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-beedero-white/70 backdrop-blur-[2px]"
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-1 overflow-hidden bg-beedero-yellow/40"
       aria-live="polite"
       aria-busy="true"
     >
-      <div className="flex flex-col items-center gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-white px-8 py-6 shadow-lg">
-        <LoadingSpinner className="size-10" label="Loading page" />
-        <p className="text-sm font-semibold text-beedero-black">Loading…</p>
-      </div>
+      <div className="h-full w-1/3 animate-pulse bg-beedero-black" />
+      <span className="sr-only">Loading page</span>
     </div>
   );
 }

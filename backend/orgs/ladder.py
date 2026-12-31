@@ -5,8 +5,8 @@ The same shape as the person's (accounts/ladder.py), so the two read alike:
   1–4  The team       — things the team can do alone, in minutes. All four
                         together are 50%: the organisation can be published,
                         and only then does it show up in Discover.
-  5–7  Someone else   — a person who confirms they work here, the company
-                        registry, and Beedero.
+  5–7  Someone else   — a person who confirms they work here, proof of
+                        existence, and Beedero.
   8    The record     — seven days in a row with an update.
 
 A startup (orgs/kinds.py) has no company to look up, so its ladder has seven
@@ -170,10 +170,11 @@ def listed_in_discover(queryset):
 
 
 def _registry_state(org) -> dict:
-    """The company registry certificate (credibility app, VerificationType
-    COMPANY_REGISTRY): done while a verified one is in date; pending while one
-    waits for review; a warning when it is about to run out, ran out or was
-    turned down."""
+    """Proof of existence (credibility app, VerificationType
+    COMPANY_REGISTRY): any document the team uploads, which we analyse.
+    Done while a verified one is in date; pending while one waits for
+    review; a warning when it is about to run out, ran out or was turned
+    down."""
     from credibility.models import Verification, VerificationType
 
     latest = (
@@ -190,14 +191,14 @@ def _registry_state(org) -> dict:
     )
     state = {"done": verified is not None, "pending": False, "detail": "", "warning": ""}
     if verified is not None:
-        state["detail"] = "Certidão permanente checked"
+        state["detail"] = "Proof of existence checked"
         if verified.valid_until:
             seconds_left = (verified.valid_until - timezone.now()).total_seconds()
             days = math.ceil(seconds_left / 86_400)
             state["detail"] += f" · valid until {verified.valid_until:%d %b %Y}"
             if days <= EXPIRY_WARNING_DAYS:
                 unit = "day" if days == 1 else "days"
-                state["warning"] = f"Expires in {days} {unit} — send a new access code to keep this step."
+                state["warning"] = f"Expires in {days} {unit} — upload the documents again to keep this step."
     if latest is None:
         return state
     if latest.status == Verification.Status.PENDING:
@@ -206,7 +207,7 @@ def _registry_state(org) -> dict:
         reason = f": {latest.rejection_reason}" if latest.rejection_reason else "."
         state["warning"] = f"Not confirmed{reason}"
     elif not state["done"] and latest.status in (Verification.Status.VERIFIED, Verification.Status.EXPIRED):
-        state["warning"] = "The last check has expired — send a new access code."
+        state["warning"] = "The last check has expired — upload the documents again."
     return state
 
 
@@ -277,7 +278,7 @@ def org_verification_ladder(org) -> dict:
             "band": "others",
             "label": "Verified by Beedero",
             "hint": "We confirm the organisation is who it says it is: automatically when the owner's "
-            "email domain matches its name, otherwise by hand once the registry is confirmed.",
+            "email domain matches its name, otherwise by hand once the proof of existence is confirmed.",
             "done": org.is_verified,
             "attested_by": "Beedero",
             "action": None,
@@ -348,12 +349,12 @@ def org_verification_ladder(org) -> dict:
         {
             "key": "registry_confirmed",
             "band": "others",
-            "label": "Registry confirmed",
-            "hint": "Send the access code of your certidão permanente. We check it against the "
-            "commercial registry — no PDF needed.",
+            "label": "Proof of existence",
+            "hint": "Upload any document that proves the organisation exists, and say what it is. "
+            "We analyse it, then remove it from our database.",
             "done": registry["done"],
             "pending": registry["pending"],
-            "attested_by": "Company registry",
+            "attested_by": "Beedero",
             "action": "registry",
             "detail": registry["detail"],
             "warning": registry["warning"],

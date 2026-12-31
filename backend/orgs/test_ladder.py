@@ -352,8 +352,8 @@ def test_registry_states():
     registry(org, valid_until=timezone.now() + timedelta(days=200))
     step = rung(org_verification_ladder(org), "registry_confirmed")
     assert step["done"] is True
-    assert step["attested_by"] == "Company registry"
-    assert step["detail"].startswith("Certidão permanente checked · valid until")
+    assert step["attested_by"] == "Beedero"
+    assert step["detail"].startswith("Proof of existence checked · valid until")
     assert step["warning"] == ""
 
 
@@ -373,13 +373,30 @@ def test_registry_warns_before_it_runs_out_and_drops_after():
 
 
 @pytest.mark.django_db
-def test_submitting_the_access_code_puts_the_rung_in_review(api):
+def test_uploading_the_documents_puts_the_rung_in_review(api, monkeypatch):
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    monkeypatch.setattr(
+        "credibility.services.upload_private_document",
+        lambda file, *, org_slug: f"{org_slug}/registry.pdf",
+    )
     owner = make_user("ana")
     org = make_org(owner)
     api.force_authenticate(owner)
+    pdf = SimpleUploadedFile(
+        "registry.pdf",
+        b"%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\ntrailer<</Root 1 0 R>>\nstartxref\n9\n%%EOF\n",
+        content_type="application/pdf",
+    )
     res = api.post(
         f"/api/orgs/{org.slug}/verifications/",
-        {"type": "company_registry", "nif": "503504564", "access_code": "1234-5678-9012"},
+        {
+            "type": "company_registry",
+            "nif": "503504564",
+            "description": "Certidão permanente",
+            "document": pdf,
+        },
+        format="multipart",
     )
     assert res.status_code == 201
     assert rung(org_verification_ladder(org), "registry_confirmed")["pending"] is True

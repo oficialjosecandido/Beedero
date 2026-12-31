@@ -15,6 +15,7 @@ import { formatAtHandle } from "@/lib/handles";
 import type { ResolvedMention } from "@/lib/richtext";
 import { missingPageMetadata, personProfileMetadata } from "@/lib/site-metadata";
 import { getAccessToken } from "@/lib/session";
+import { refFor, registerUrl } from "@/lib/signup-ref";
 import { engagementLabel, expertiseLabel } from "@/lib/advisory-options";
 import { sectorLabel, stageLabel } from "@/lib/org-filters";
 
@@ -92,8 +93,11 @@ export default async function PublicPersonPage({ params }: { params: Promise<{ h
   const { handle } = await params;
 
   let data: PublicPerson;
+  // Hoisted out of the try so the page below can tell a visitor from a member.
+  // It is the same call either way and it does not throw ApiError, so nothing
+  // about the fetch or its 404 handling changes.
+  const token = await getAccessToken();
   try {
-    const token = await getAccessToken();
     data = token
       ? await apiFetch<PublicPerson>(`/public/people/${handle}/`)
       : await publicFetch<PublicPerson>(`/public/people/${handle}/`);
@@ -278,6 +282,32 @@ export default async function PublicPersonPage({ params }: { params: Promise<{ h
 
             <PostsShowcase posts={posts} />
           </div>
+
+          {/* The only thing on this page addressed to someone who has no
+              account. Public profiles are the most substantial indexed pages
+              Beedero has, so a visitor arriving from a search result used to
+              reach the end of one and find nothing to do.
+
+              Below the card and quiet about it, per §4 of the acquisition doc:
+              "discreto, sem pop-ups". No `next`: there is nothing here to come
+              back to finish, and registration's own landing is inside the app
+              shell, where the welcome nudge and the three-step onboarding are.
+              The ref is what carries the origin into the funnel (§8). */}
+          {!token && (
+            <aside className="mt-6 border border-white/10 bg-app-surface px-5 py-5 sm:px-6">
+              <p className="text-sm font-bold text-white">Create your verified profile</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-white/55">
+                On Beedero what you claim is separate from what others confirm — roles are verified by
+                the organisations themselves. Personal accounts are free.
+              </p>
+              <Link
+                href={registerUrl(refFor("profile", person.handle))}
+                className="mt-3 inline-block text-sm font-bold text-beedero-yellow underline underline-offset-4 hover:text-beedero-yellow/75"
+              >
+                Create your profile
+              </Link>
+            </aside>
+          )}
         </div>
       </main>
     </>

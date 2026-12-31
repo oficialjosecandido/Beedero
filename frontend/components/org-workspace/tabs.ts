@@ -39,7 +39,7 @@ export const ORG_NAV = [
   { id: "fundraising", label: "Fundraising", Icon: Coins },
   { id: "insights", label: "Insights", Icon: BarChart3 },
   { id: "affiliations", label: "Verification", Icon: FileCheck2 },
-  { id: "billing", label: "Plan", Icon: CreditCard },
+  { id: "billing", label: "Plan", Icon: CreditCard }, // Plan tab: OrgBillingPanel
   { id: "share", label: "Settings", Icon: Settings2 },
 ] as const satisfies readonly {
   id: string;

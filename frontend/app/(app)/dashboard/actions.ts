@@ -141,28 +141,23 @@ export async function deleteFieldAction(_prevState: string | null, formData: For
   return null;
 }
 
-export async function setOpenToLoanAction(formData: FormData) {
-  const slug = String(formData.get("slug"));
-  await apiFetch(`/orgs/${slug}/loan/`, {
-    method: "PATCH",
-    body: { open_to_loan: formData.get("open_to_loan") === "on" },
-  });
-  revalidatePath(`/dashboard/${slug}`);
-  revalidatePath(`/o/${slug}`);
-}
-
 export async function openRoundAction(formData: FormData) {
   const slug = String(formData.get("slug"));
+  const stage = String(formData.get("stage") || "");
+  const loan = stage === "loan";
   await apiFetch(`/orgs/${slug}/rounds/`, {
     method: "POST",
     body: {
-      stage: formData.get("stage"),
-      valuation: Number(formData.get("valuation") || 0) || null,
+      stage,
+      valuation: loan ? null : Number(formData.get("valuation") || 0) || null,
       ask_amount: Number(formData.get("ask_amount") || 0) || null,
+      interest_rate: loan ? Number(formData.get("interest_rate") || 0) || null : null,
+      interest_negotiable: loan ? formData.get("interest_negotiable") === "on" : false,
       use_of_funds: formData.get("use_of_funds") ?? "",
     },
   });
   revalidatePath(`/dashboard/${slug}`);
+  revalidatePath(`/o/${slug}`);
 }
 
 export async function closeRoundAction(formData: FormData) {
@@ -174,6 +169,7 @@ export async function closeRoundAction(formData: FormData) {
     },
   });
   revalidatePath(`/dashboard/${slug}`);
+  revalidatePath(`/o/${slug}`);
 }
 
 export async function submitVerificationAction(_prevState: string | null, formData: FormData) {
@@ -182,7 +178,7 @@ export async function submitVerificationAction(_prevState: string | null, formDa
   for (const [key, value] of formData.entries()) {
     if (key === "slug") continue;
     if (value instanceof File && value.size === 0) continue;
-    body.set(key, value);
+    body.append(key, value);
   }
 
   try {

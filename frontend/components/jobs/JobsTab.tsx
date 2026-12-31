@@ -32,21 +32,21 @@ function JobRow({ slug, job, kind, mode }: { slug: string; job: JobSummary; kind
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-white p-4 shadow-sm">
+    <div className="flex flex-col gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-black p-4 text-beedero-white shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex items-center gap-2">
-            <p className="font-semibold text-zinc-950">{job.title}</p>
+            <p className="font-semibold text-beedero-white">{job.title}</p>
             <span className={`rounded-full px-2 py-0.5 text-xs font-bold ${STATUS_STYLES[job.status]}`}>
               {STATUS_LABELS[job.status]}
             </span>
           </div>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-white/55">
             {engagementTypeLabel(job.engagement_type)} · {locationTypeLabel(job.location_type)}
             {job.location_city ? ` · ${job.location_city}` : ""}
           </p>
           {job.expires_at && (
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-white/40">
               {job.status === "open" ? "Expires" : "Expired"} {formatDate(job.expires_at)}
               {job.renewal_count > 0 ? ` · renewed ${job.renewal_count}×` : ""}
             </p>
@@ -56,14 +56,14 @@ function JobRow({ slug, job, kind, mode }: { slug: string; job: JobSummary; kind
           <button
             type="button"
             onClick={() => setExpanded((value) => !value)}
-            className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium hover:bg-beedero-yellow/20"
+            className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium text-beedero-white hover:bg-beedero-yellow/20"
           >
             {expanded ? "Hide applicants" : "View applicants"}
           </button>
           <button
             type="button"
             onClick={() => setEditing(true)}
-            className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium hover:bg-beedero-yellow/20"
+            className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium text-beedero-white hover:bg-beedero-yellow/20"
           >
             Edit
           </button>
@@ -71,7 +71,7 @@ function JobRow({ slug, job, kind, mode }: { slug: string; job: JobSummary; kind
             <form action={closeJobAction}>
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="job_id" value={job.id} />
-              <button className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium hover:bg-beedero-yellow/20">
+              <button className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium text-beedero-white hover:bg-beedero-yellow/20">
                 Close
               </button>
             </form>
@@ -80,7 +80,7 @@ function JobRow({ slug, job, kind, mode }: { slug: string; job: JobSummary; kind
             <form action={renewJobAction}>
               <input type="hidden" name="slug" value={slug} />
               <input type="hidden" name="job_id" value={job.id} />
-              <button className="rounded-lg bg-beedero-yellow px-2.5 py-1.5 text-xs font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white">
+              <button className="rounded-lg bg-beedero-yellow px-2.5 py-1.5 text-xs font-bold text-beedero-black hover:bg-beedero-white">
                 Renew
               </button>
             </form>
@@ -106,11 +106,11 @@ function JobRow({ slug, job, kind, mode }: { slug: string; job: JobSummary; kind
             jobTitle={job.title}
             orgSlug={slug}
             orgName={job.org?.name ?? slug}
-            tone="light"
+            tone="dark"
           />
           <Link
             href={`/jobs/${job.id}`}
-            className="text-xs font-semibold text-zinc-500 underline underline-offset-2 hover:text-beedero-black"
+            className="text-xs font-semibold text-white/55 underline underline-offset-2 hover:text-beedero-white"
           >
             View public page
           </Link>
@@ -147,6 +147,7 @@ export function JobsTab({
       <EmptyState
         title={cofounders ? "Co-founder roles" : "Jobs"}
         description={`${cofounders ? "Co-founder roles are" : "Job management is"} only available to organization owners and admins.`}
+        tone="dark"
       />
     );
   }
@@ -173,6 +174,7 @@ export function JobsTab({
               ? "Say who you're looking for. The role goes on the jobs board, where people apply."
               : "Publish your first job to start receiving applications."
           }
+          tone="dark"
         />
       ) : (
         <div className="flex flex-col gap-3">

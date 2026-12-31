@@ -110,18 +110,18 @@ export function OrgPostComposer({
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm"
+      className="flex flex-col gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 text-beedero-white shadow-sm"
     >
       <input type="hidden" name="slug" value={slug} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-extrabold text-zinc-900">
+        <h3 className="font-extrabold text-beedero-white">
           {compactCreateButton ? "Create event" : "Share an update"}
         </h3>
         {compactCreateButton && (
           <button
             type="button"
             onClick={() => setExpanded(false)}
-            className="text-xs font-medium text-zinc-500 hover:text-beedero-black"
+            className="text-xs font-medium text-white/55 hover:text-beedero-white"
           >
             Cancel
           </button>
@@ -130,18 +130,18 @@ export function OrgPostComposer({
 
       <div className="rounded-2xl border border-beedero-border bg-beedero-yellow/10 px-4 py-3 text-sm">
         {canPost ? (
-          <p className="font-semibold text-beedero-black">1 post available today</p>
+          <p className="font-semibold text-beedero-white">1 post available today</p>
         ) : (
-          <p className="font-semibold text-beedero-black">{slotLabel(postingStatus.next_slot_at)}</p>
+          <p className="font-semibold text-beedero-white">{slotLabel(postingStatus.next_slot_at)}</p>
         )}
         {postingStatus.freshness && (
-          <p className="mt-1 text-xs text-zinc-600">Profile: {postingStatus.freshness}</p>
+          <p className="mt-1 text-xs text-white/60">Profile: {postingStatus.freshness}</p>
         )}
       </div>
 
       {!compactCreateButton && (
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
+          <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
             Type
             <select
               name="kind"
@@ -149,7 +149,7 @@ export function OrgPostComposer({
               onChange={(event) =>
                 setKind(event.target.value as (typeof POST_KIND_OPTIONS)[number]["value"])
               }
-              className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+              className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
             >
               {POST_KIND_OPTIONS.map((option) => {
                 const locked = lockedByKind[option.value];
@@ -182,39 +182,39 @@ export function OrgPostComposer({
           placeholder={isEvent ? "Event title" : "Title"}
           defaultValue={suggestedTitle}
           required={!compactCreateButton || isEvent}
-          className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
         />
       )}
 
       {isEvent && (
         <>
           <div className="flex flex-wrap gap-2">
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
+            <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
               Start
               <DateInput
                 type="datetime-local"
                 name="starts_at"
                 required
                 maxToday={false}
-                className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+                className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
+            <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
               End
               <DateInput
                 type="datetime-local"
                 name="ends_at"
                 required
                 maxToday={false}
-                className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+                className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
               />
             </label>
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
+            <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
               Format
               <select
                 name="format"
                 defaultValue="online"
-                className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+                className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
               >
                 {EVENT_FORMATS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -227,25 +227,25 @@ export function OrgPostComposer({
           <input
             name="location"
             placeholder="Location or meeting link (optional)"
-            className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+            className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
           />
           <input
             name="registration_url"
             type="url"
             placeholder="Registration URL (optional)"
-            className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+            className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
           />
         </>
       )}
 
       {isMilestone && (
         <div className="flex flex-wrap gap-2">
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
+          <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
             Category
             <select
               name="category"
               defaultValue="traction"
-              className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+              className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
             >
               {MILESTONE_CATEGORIES.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -254,11 +254,11 @@ export function OrgPostComposer({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
+          <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
             When it happened (optional)
             <DateInput
               name="occurred_at"
-              className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+              className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
             />
           </label>
         </div>
@@ -271,22 +271,22 @@ export function OrgPostComposer({
         rows={3}
         defaultValue={suggestedBody}
         required={kind === "update"}
-        className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+        className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60"
       />
 
       {allowsPhoto ? (
-        <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
+        <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
           Photo (optional, max 1)
           <input
             type="file"
             name="image"
             accept="image/*"
-            className="text-sm text-zinc-700 file:mr-3 file:rounded-lg file:border-0 file:bg-beedero-yellow file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-beedero-black hover:file:bg-beedero-black hover:file:text-beedero-white"
+            className="text-sm text-white/80 file:mr-3 file:rounded-lg file:border-0 file:bg-beedero-yellow file:px-3 file:py-1.5 file:text-sm file:font-bold file:text-beedero-black hover:file:bg-white"
           />
         </label>
       ) : (
         isMilestone && (
-          <p className="text-xs text-zinc-500">Milestones are text-only and cannot include photos.</p>
+          <p className="text-xs text-white/55">Milestones are text-only and cannot include photos.</p>
         )
       )}
 

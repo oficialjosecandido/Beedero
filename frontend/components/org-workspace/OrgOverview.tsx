@@ -171,17 +171,17 @@ function NarrativeTile({
   editLabel?: string;
 }) {
   return (
-    <article className="border border-org-ink bg-org-cream p-4">
+    <article className="border border-white/20 bg-black p-4">
       <p className={`text-[9px] font-black uppercase tracking-[0.14em] ${eyebrowClass}`}>
         {eyebrow}
       </p>
-      <h3 className="mt-2 text-sm font-bold">{title}</h3>
-      {detail && <p className="mt-2 text-xs leading-5 text-black/55">{detail}</p>}
+      <h3 className="mt-2 text-sm font-bold text-white">{title}</h3>
+      {detail && <p className="mt-2 text-xs leading-5 text-white/60">{detail}</p>}
       {onEdit && editLabel && (
         <button
           type="button"
           onClick={onEdit}
-          className="mt-3 text-[11px] font-bold text-org-gold underline underline-offset-2 hover:text-org-ink"
+          className="mt-3 text-[11px] font-bold text-beedero-yellow underline underline-offset-2 hover:text-white"
         >
           {editLabel}
         </button>
@@ -207,6 +207,7 @@ export function OrgNarrative({
         <OrgCardHeading
           eyebrow="Organisation narrative"
           title={content.mission || "Tell your story."}
+          onDark
         />
         {canManage && (
           <button type="button" onClick={() => onSelect("activity")} className={orgInkButtonClass}>
@@ -215,7 +216,7 @@ export function OrgNarrative({
         )}
       </div>
 
-      <p className="mt-5 max-w-2xl text-sm leading-7 text-black/65">
+      <p className="mt-5 max-w-2xl text-sm leading-7 text-white/70">
         {content.summary ||
           `There is no About text for ${name} yet. It is the first thing a partner reads on the public profile.`}
       </p>
@@ -223,7 +224,7 @@ export function OrgNarrative({
       <div className="mt-7 grid gap-3 sm:grid-cols-2">
         <NarrativeTile
           eyebrow="Current focus"
-          eyebrowClass="text-org-ink"
+          eyebrowClass="text-beedero-yellow"
           title={content.focus || "No products described"}
           detail={
             content.focus
@@ -270,7 +271,7 @@ const ACTION_LABEL: Record<NonNullable<OrgLadderRung["action"]>, string> = {
   profile: "Add",
   personal_profile: "Finish my profile",
   team: "Ask the team",
-  registry: "Send code",
+  registry: "Upload",
   activity: "Post",
 };
 
@@ -388,26 +389,68 @@ function PublishButton({ slug }: { slug: string }) {
   );
 }
 
+function missingRungs(ladder: OrgLadder, keys: readonly string[]) {
+  return keys
+    .map((key) => ladder.rungs.find((rung) => rung.key === key))
+    .filter((rung): rung is OrgLadderRung => Boolean(rung && !rung.done));
+}
+
 function ladderStatus(name: string, ladder: OrgLadder): string {
-  const left = ladder.unlock_missing.length;
-  const steps = `${left} ${left === 1 ? "step" : "steps"}`;
-  if (ladder.listed) return `${name} is live and listed in Discover.`;
+  if (ladder.listed) return `${name} is public and listed in Discover.`;
   if (ladder.plan_active === false) {
-    if (ladder.status === "live") return `${name} is live, but hidden from Discover until it has a plan again.`;
-    return left === 0
-      ? `Ready — publishing ${name} needs a plan.`
-      : `${steps} and a plan before ${name} can be published and listed in Discover.`;
+    if (ladder.status === "live") return `${name} is live, and hidden from Discover until it has a plan again.`;
+    return ladder.unlock_missing.length === 0
+      ? `The public steps are done. Publishing ${name} needs a plan.`
+      : `${name} still needs the public steps below, then a plan, then Publish.`;
   }
   if (ladder.status === "live") {
-    return `${name} is live, but hidden from Discover until ${steps} ${left === 1 ? "is" : "are"} done again.`;
+    return `${name} is live, and hidden from Discover until the public steps below are done again.`;
   }
-  if (ladder.can_publish) return `Ready to publish. Once live, ${name} is listed in Discover.`;
-  return `${steps} before ${name} can be published and listed in Discover.`;
+  if (ladder.can_publish) return `The public steps are done. Publish ${name} to list it in Discover.`;
+  return `Public and verified are two different goals. Finish the named steps below.`;
+}
+
+function MissingList({
+  title,
+  detail,
+  doneLabel,
+  rungs,
+  canManage,
+  onSelect,
+}: {
+  title: string;
+  detail: string;
+  doneLabel: string;
+  rungs: OrgLadderRung[];
+  canManage: boolean;
+  onSelect: (tab: OrgTabId) => void;
+}) {
+  return (
+    <div className="mt-3 border-t border-black/20 pt-3">
+      <p className="text-[10px] font-black uppercase tracking-[0.12em] text-black/55">{title}</p>
+      <p className="mt-1 text-[11px] leading-4 text-black/65">{detail}</p>
+      {rungs.length === 0 ? (
+        <p className="mt-2 text-xs font-bold leading-5">{doneLabel}</p>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {rungs.map((rung) => (
+            <li key={rung.key} className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <b className="block text-xs">{rung.label}</b>
+                <small className="mt-0.5 block text-[10px] leading-4 text-black/60">{rung.hint}</small>
+              </div>
+              <RungAction rung={rung} canManage={canManage} onSelect={onSelect} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
 }
 
 /**
- * Eight rungs in three bands (seven for a startup, which has no registry to
- * check). The first band is the gate: four things the
+ * Eight rungs in three bands (seven for a startup, which has no proof of
+ * existence to upload). The first band is the gate: four things the
  * team does alone, in minutes, that together are 50% and make the
  * organisation publishable — and, once live, listed in Discover. Above that,
  * every rung needs somebody outside the team, or a week of showing up.
@@ -426,6 +469,17 @@ export function OrgVerificationLadder({
   onSelect: (tab: OrgTabId) => void;
 }) {
   const bands: OrgLadderBand[] = ["team", "others", "record"];
+  const publicMissing = missingRungs(ladder, ladder.unlock_missing);
+  const verifiedMissing = ladder.rungs.filter((rung) => rung.band === "others" && !rung.done);
+  const hasRegistry = ladder.rungs.some((rung) => rung.key === "registry_confirmed");
+  const publicDoneLabel = ladder.listed
+    ? `${name} is public and listed in Discover.`
+    : ladder.can_publish
+      ? "The four public steps are done. Publish to list it in Discover."
+      : ladder.plan_active === false
+        ? "The four public steps are done. A plan is still needed before Publish."
+        : "The four public steps are done.";
+  const verifiedDoneLabel = `${name} is verified.`;
   return (
     <OrgCard tone="yellow" className="min-w-0" id="verification-ladder">
       <div className="flex items-start justify-between gap-4">
@@ -442,7 +496,7 @@ export function OrgVerificationLadder({
         </span>
       </div>
       <div
-        className="relative mt-2 h-2 border border-org-ink bg-white"
+        className="relative mt-2 h-2 border border-org-ink bg-black/10"
         role="progressbar"
         aria-valuemin={0}
         aria-valuemax={100}
@@ -457,20 +511,48 @@ export function OrgVerificationLadder({
       </p>
 
       <div
-        className={`mt-4 flex flex-wrap items-center gap-3 border border-org-ink p-3 ${
-          ladder.listed ? "bg-white" : "bg-org-cream"
-        }`}
+        className="mt-4 border border-org-ink bg-beedero-yellow p-3"
       >
-        <p className="min-w-0 flex-1 text-xs font-bold leading-5">{ladderStatus(name, ladder)}</p>
-        {ladder.can_publish && canManage && <PublishButton slug={slug} />}
-        {ladder.plan_active === false && canManage && (
-          <button type="button" onClick={() => onSelect("billing")} className={orgInkButtonClass}>
-            Choose a plan
-          </button>
-        )}
-        {ladder.can_publish && !canManage && (
-          <p className="text-[10px] text-black/55">An owner or admin can publish.</p>
-        )}
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="min-w-0 flex-1 text-xs font-bold leading-5">{ladderStatus(name, ladder)}</p>
+          {ladder.can_publish && canManage && <PublishButton slug={slug} />}
+          {ladder.plan_active === false && canManage && (
+            <button type="button" onClick={() => onSelect("billing")} className={orgInkButtonClass}>
+              Choose a plan
+            </button>
+          )}
+          {ladder.can_publish && !canManage && (
+            <p className="text-[10px] text-black/55">An owner or admin can publish.</p>
+          )}
+        </div>
+        <MissingList
+          title={
+            publicMissing.length === 0
+              ? "Public profile"
+              : `Public profile · ${publicMissing.length} ${publicMissing.length === 1 ? "step" : "steps"} left`
+          }
+          detail="Public means listed in Discover. The team does the first four steps, then an owner or admin publishes."
+          doneLabel={publicDoneLabel}
+          rungs={publicMissing}
+          canManage={canManage}
+          onSelect={onSelect}
+        />
+        <MissingList
+          title={
+            verifiedMissing.length === 0
+              ? "Verified profile"
+              : `Verified profile · ${verifiedMissing.length} ${verifiedMissing.length === 1 ? "step" : "steps"} left`
+          }
+          detail={
+            hasRegistry
+              ? "Verified means someone outside the team confirms the organisation: a teammate, proof of existence, and Beedero."
+              : "Verified means someone outside the team confirms the organisation: a teammate, and Beedero."
+          }
+          doneLabel={verifiedDoneLabel}
+          rungs={verifiedMissing}
+          canManage={canManage}
+          onSelect={onSelect}
+        />
       </div>
 
       {bands.map((band) => {
@@ -523,22 +605,22 @@ export function OrgSignalLog({
   return (
     <OrgCard className="min-w-0">
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <OrgCardHeading eyebrow="Signal log" title="What is moving." />
+        <OrgCardHeading eyebrow="Signal log" title="What is moving." onDark />
         <button
           type="button"
           onClick={() => onSelect("activity")}
-          className="text-xs font-bold text-black/55 transition hover:text-org-ink hover:underline"
+          className="text-xs font-bold text-white/55 transition hover:text-white hover:underline"
         >
           See all activity
         </button>
       </div>
 
       {signals.length === 0 ? (
-        <p className="mt-6 border border-dashed border-black/25 p-4 text-sm text-black/55">
+        <p className="mt-6 border border-dashed border-white/25 p-4 text-sm text-white/55">
           No posts yet. An organisation that posts weekly keeps its record alive.
         </p>
       ) : (
-        <div className="mt-6 divide-y divide-black/10">
+        <div className="mt-6 divide-y divide-white/10">
           {signals.map((signal) => (
             <article
               key={signal.id}
@@ -546,15 +628,15 @@ export function OrgSignalLog({
             >
               <span className={`mt-1.5 size-3 ${signalTone(signal.kind)}`} aria-hidden />
               <div className="min-w-0">
-                <p className="text-[9px] font-black uppercase tracking-[0.14em] text-black/40">
+                <p className="text-[9px] font-black uppercase tracking-[0.14em] text-white/45">
                   {SECTION_LABELS[signal.kind] ?? signal.kind}
                 </p>
-                <h3 className="mt-1 text-sm font-bold">{signal.title}</h3>
+                <h3 className="mt-1 text-sm font-bold text-white">{signal.title}</h3>
                 {signal.detail && (
-                  <p className="mt-1 text-xs leading-5 text-black/55">{signal.detail}</p>
+                  <p className="mt-1 text-xs leading-5 text-white/60">{signal.detail}</p>
                 )}
               </div>
-              <span className="text-xs text-black/40 sm:text-right">
+              <span className="text-xs text-white/45 sm:text-right">
                 {formatRelativeTime(signal.at)}
               </span>
             </article>

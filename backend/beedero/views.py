@@ -53,6 +53,10 @@ def run_management_job(request):
         # exposed here because an admin's first sign-in is what creates the row
         # to promote, and that will not line up with a deploy.
         "ensure_nexus_admins": ("ensure_nexus_admins", []),
+        # Read-only: which Discover requirement each organisation fails. Here
+        # because the answer is only interesting about the real organisations,
+        # and this endpoint hands stdout back in its response.
+        "discover_gate_report": ("discover_gate_report", []),
     }
     if job not in allowed:
         return JsonResponse({"detail": "Unknown job"}, status=400)

@@ -9,19 +9,18 @@ import type { OrgKind } from "@/lib/org-kinds";
 import { useActionToast } from "@/lib/use-action-toast";
 
 const fieldClass =
-  "w-full rounded-xl border border-beedero-border bg-white px-3 py-2.5 text-sm text-beedero-black outline-none transition-colors focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60";
+  "w-full rounded-xl border border-beedero-border bg-black px-3 py-2.5 text-sm text-beedero-white outline-none transition-colors focus:border-beedero-yellow focus:ring-2 focus:ring-beedero-yellow/60";
 
 /**
- * Rung 6 of a company's ladder: the company registry check. For a startup
- * it is not a rung but the way it becomes a company — confirming the
- * registry switches the kind (backend orgs/kinds.py), so the card says what
- * changes, the price included.
+ * Rung 6 of a company's ladder: proof of existence. Any document the team
+ * uploads can serve; we analyse it. For a startup it is not a rung but the
+ * way it becomes a company — confirming the documents switches the kind
+ * (backend orgs/kinds.py), so the card says what changes, the price
+ * included.
  *
- * Only the NIF and the certidão permanente's access code — no document
- * upload. The code opens the certificate on the registry's own website, so
- * the check reads the official source and Beedero never stores a PDF. The
- * review is manual (Django admin, credibility app), and the owners get an
- * email when it is decided.
+ * The owner uploads PDFs and writes what they are. Review is manual
+ * (Django admin, credibility app). Once analysis finishes, the files are
+ * deleted from private storage.
  */
 export function CompanyRegistryCard({
   slug,
@@ -42,11 +41,11 @@ export function CompanyRegistryCard({
   return (
     <section
       aria-labelledby="registry-title"
-      className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-6 shadow-sm"
+      className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-6 text-beedero-white shadow-sm"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 id="registry-title" className="font-extrabold text-zinc-900">
-          {startup ? "Incorporated now?" : "Company registry"}
+        <h3 id="registry-title" className="font-extrabold text-beedero-white">
+          {startup ? "Incorporated now?" : "Proof of existence"}
         </h3>
         <span
           className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
@@ -54,75 +53,95 @@ export function CompanyRegistryCard({
               ? "bg-emerald-100 text-emerald-900"
               : rung.pending
                 ? "bg-zinc-900 text-white"
-                : "bg-zinc-100 text-zinc-600"
+                : "bg-white/10 text-white/70"
           }`}
         >
           {rung.done ? "Confirmed" : rung.pending ? "In review" : "Not sent"}
         </span>
       </div>
 
-      <p className="mt-1.5 text-sm text-zinc-600">
+      <p className="mt-1.5 text-sm text-white/70">
         {rung.done
           ? rung.detail
           : startup
-            ? `Once ${name || "the startup"} is a registered company, send the access code of its certidão permanente. We open it on the commercial registry's website — you don't upload any document.`
-            : "Send the access code of your certidão permanente. We open it on the commercial registry's website — you don't upload any document."}
+            ? `Once ${name || "the startup"} is a registered company, upload any document that proves it exists, and say what it is.`
+            : "Upload any document that proves the organisation exists, and say what it is."}
       </p>
+      {!rung.done && (
+        <p className="mt-2 text-sm text-white/70">
+          Once you upload them, the documents are analysed. When the analysis is finished, they are
+          removed from our database.
+        </p>
+      )}
       {startup && !rung.done && (
-        <p className="mt-2 text-sm text-zinc-600">
-          When we confirm it, {name || "the startup"} becomes a company: the registry joins your ladder, and
+        <p className="mt-2 text-sm text-white/70">
+          When we confirm it, {name || "the startup"} becomes a company: proof of existence joins your ladder, and
           Seed and Series A rounds, stock options and recorded investments open. The plan moves to the company
           price, {kindPriceLine("company")} — you hear about it at least 30 days before paying more.
         </p>
       )}
       {rung.pending && (
-        <p className="mt-2 text-sm text-zinc-600">
-          We&apos;re checking it. The owners get an email as soon as it&apos;s decided.
+        <p className="mt-2 text-sm text-white/70">
+          We&apos;re analysing the documents. The owners get an email as soon as it&apos;s decided.
+          When the analysis is finished, the documents are removed from our database.
         </p>
       )}
       {rung.warning && <p className="mt-2 text-sm font-semibold text-danger">{rung.warning}</p>}
 
       {showForm && (
-        <form action={formAction} className="mt-4 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <form action={formAction} className="mt-4 grid gap-3">
           <input type="hidden" name="slug" value={slug} />
           <input type="hidden" name="type" value="company_registry" />
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-white/80">Company NIF</span>
+              <input
+                name="nif"
+                required
+                inputMode="numeric"
+                pattern="\d{9}"
+                maxLength={9}
+                placeholder="501234567"
+                autoComplete="off"
+                className={fieldClass}
+              />
+            </label>
+            <label className="flex flex-col gap-1.5">
+              <span className="text-xs font-semibold text-white/80">Documents</span>
+              <input
+                name="document"
+                type="file"
+                accept="application/pdf"
+                multiple
+                required
+                className={fieldClass}
+              />
+            </label>
+          </div>
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-zinc-700">Company NIF</span>
-            <input
-              name="nif"
+            <span className="text-xs font-semibold text-white/80">What are you uploading?</span>
+            <textarea
+              name="description"
               required
-              inputMode="numeric"
-              pattern="\d{9}"
-              maxLength={9}
-              placeholder="501234567"
-              autoComplete="off"
+              maxLength={500}
+              rows={3}
+              placeholder="For example: a commercial registry extract, the articles of association, or a tax document."
               className={fieldClass}
             />
           </label>
-          <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-semibold text-zinc-700">Access code</span>
-            <input
-              name="access_code"
-              required
-              pattern="\d{4}-?\d{4}-?\d{4}"
-              maxLength={14}
-              placeholder="1234-5678-9012"
-              autoComplete="off"
-              aria-describedby="registry-code-help"
-              className={fieldClass}
-            />
-          </label>
-          <button
-            type="submit"
-            disabled={pending}
-            className="min-h-11 rounded-xl bg-beedero-black px-4 text-sm font-bold text-beedero-yellow transition hover:bg-beedero-yellow hover:text-beedero-black disabled:opacity-60"
-          >
-            {pending ? "Sending…" : "Send for review"}
-          </button>
-          <p id="registry-code-help" className="text-xs text-zinc-500 sm:col-span-3">
-            The 12-digit code on your company&apos;s certidão permanente. A check counts for a year,
-            so this step asks again before it runs out.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-white/55">
+              PDF only, up to 5 files, 10MB each. A check counts for a year, so this step asks
+              again before it runs out.
+            </p>
+            <button
+              type="submit"
+              disabled={pending}
+              className="min-h-11 rounded-xl bg-beedero-yellow px-4 text-sm font-bold text-beedero-black transition hover:bg-white disabled:opacity-60"
+            >
+              {pending ? "Sending…" : "Send for review"}
+            </button>
+          </div>
         </form>
       )}
     </section>

@@ -26,12 +26,12 @@ export function OrgLogoForm({
     // eslint-disable-next-line @next/next/no-img-element
     <img src={logo} alt="" className="size-full object-cover" />
   ) : (
-    <span className="text-xl font-semibold text-subtle">{name.charAt(0).toUpperCase()}</span>
+    <span className="text-xl font-semibold text-white/50">{name.charAt(0).toUpperCase()}</span>
   );
 
   if (!editable) {
     return (
-      <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-beedero-border bg-zinc-50">
+      <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-beedero-border bg-black">
         {image}
       </div>
     );
@@ -41,7 +41,7 @@ export function OrgLogoForm({
     <form
       ref={formRef}
       action={formAction}
-      className="group relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-beedero-border bg-zinc-50"
+      className="group relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-beedero-border bg-black"
     >
       <input type="hidden" name="slug" value={slug} />
       {image}

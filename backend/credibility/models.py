@@ -35,9 +35,10 @@ class Verification(models.Model):
     type = models.CharField(max_length=30, choices=VerificationType.choices)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
 
-    # Submitted data (registry access code, NIF, OCC number, ...) — never the
-    # document itself. Attached files go to private blob storage (storage.py);
-    # only their blob references live here.
+    # Submitted data (NIF, a description of the uploaded documents, OCC
+    # number, ...) — never the document itself. Attached files go to private
+    # blob storage (storage.py); only their blob references live here, and
+    # company-registry files are deleted once review is finished.
     payload = models.JSONField(default=dict, blank=True)
     document_refs = models.JSONField(default=list, blank=True)
 

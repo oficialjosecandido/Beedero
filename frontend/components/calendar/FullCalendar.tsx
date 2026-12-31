@@ -94,8 +94,8 @@ function EventCard({ event }: { event: CalendarEvent }) {
     <article
       className={`rounded-2xl border-2 p-5 shadow-sm ${
         isAttending
-          ? "border-success-strong border-l-4 border-l-emerald-600 bg-gradient-to-br from-emerald-50 to-beedero-white"
-          : "border-beedero-border border-l-4 border-l-beedero-black bg-gradient-to-br from-beedero-yellow/25 to-beedero-white"
+          ? "border-success-strong border-l-4 border-l-emerald-600 bg-emerald-950"
+          : "border-beedero-border border-l-4 border-l-beedero-yellow bg-beedero-black"
       }`}
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -110,12 +110,12 @@ function EventCard({ event }: { event: CalendarEvent }) {
           <span className="text-xs font-medium text-emerald-900/70">by {event.host.name}</span>
         )}
       </div>
-      <p className="mt-2 font-extrabold text-beedero-black">{event.title}</p>
-      <p className="mt-1 text-sm font-medium text-beedero-black/70">
+      <p className="mt-2 font-extrabold text-beedero-white">{event.title}</p>
+      <p className="mt-1 text-sm font-medium text-white/70">
         {formatDateTime(event.occurred_at)}
         {event.ends_at ? ` – ${formatDateTime(event.ends_at)}` : ""}
       </p>
-      {event.body && <p className="mt-3 text-sm leading-6 text-zinc-700">{event.body}</p>}
+      {event.body && <p className="mt-3 text-sm leading-6 text-white/70">{event.body}</p>}
     </article>
   );
 }
@@ -143,7 +143,7 @@ function EventRoleFilterBar({
       label: "All",
       count: total,
       activeClass: "bg-beedero-black text-beedero-yellow shadow-sm",
-      idleClass: "text-beedero-black/70 hover:bg-beedero-white",
+      idleClass: "text-white/70 hover:bg-white/10",
       dotClass: "bg-gradient-to-r from-beedero-black to-emerald-600",
     },
     {
@@ -151,7 +151,7 @@ function EventRoleFilterBar({
       label: "Organized by you",
       count: counts.created,
       activeClass: "bg-beedero-black text-beedero-yellow shadow-sm",
-      idleClass: "text-beedero-black/70 hover:bg-beedero-white",
+      idleClass: "text-white/70 hover:bg-white/10",
       dotClass: "bg-beedero-black",
     },
     {
@@ -159,7 +159,7 @@ function EventRoleFilterBar({
       label: "Participating",
       count: counts.attending,
       activeClass: "bg-emerald-700 text-white shadow-sm",
-      idleClass: "text-emerald-900/80 hover:bg-success-surface",
+      idleClass: "text-emerald-300 hover:bg-emerald-950",
       dotClass: "border-2 border-success-strong bg-success-surface",
     },
   ];
@@ -170,7 +170,7 @@ function EventRoleFilterBar({
       role="group"
       aria-label="Filter events by role"
     >
-      <p className="text-xs font-bold uppercase tracking-[0.14em] text-beedero-black/45">Show</p>
+      <p className="text-xs font-bold uppercase tracking-[0.14em] text-white/45">Show</p>
       <div className="flex flex-col gap-1 rounded-2xl border-2 border-beedero-border bg-beedero-yellow/10 p-1 sm:inline-flex sm:flex-row">
         {options.map((option) => {
           const active = value === option.id;
@@ -194,7 +194,7 @@ function EventRoleFilterBar({
                     ? option.id === "attending"
                       ? "bg-white/20 text-white"
                       : "bg-beedero-yellow/25 text-inherit"
-                    : "bg-beedero-black/5 text-beedero-black/55"
+                    : "bg-white/10 text-white/55"
                 }`}
               >
                 {option.count}
@@ -231,7 +231,7 @@ function ViewModeToggle({
   ];
 
   return (
-    <div className="flex rounded-xl border-2 border-beedero-border bg-beedero-white p-1 shadow-sm">
+    <div className="flex rounded-xl border-2 border-beedero-border bg-beedero-black p-1 shadow-sm">
       {modes.map((mode) => (
         <button
           key={mode.id}
@@ -240,7 +240,7 @@ function ViewModeToggle({
           className={`rounded-lg px-3 py-1.5 text-xs font-bold transition-colors sm:px-4 sm:text-sm ${
             viewMode === mode.id
               ? "bg-beedero-black text-beedero-yellow shadow-sm"
-              : "text-beedero-black/70 hover:bg-beedero-yellow hover:text-beedero-black"
+              : "text-white/70 hover:bg-beedero-yellow hover:text-beedero-black"
           }`}
         >
           {mode.label}
@@ -269,7 +269,7 @@ function NavButton({
       className={`rounded-xl px-3 py-1.5 text-sm font-bold transition-colors ${
         primary
           ? "bg-beedero-yellow text-beedero-black hover:bg-beedero-black hover:text-beedero-yellow"
-          : "border-2 border-beedero-border text-beedero-black hover:border-beedero-black hover:bg-beedero-black hover:text-beedero-yellow"
+          : "border-2 border-beedero-border text-beedero-white hover:border-beedero-yellow hover:bg-beedero-yellow hover:text-beedero-black"
       }`}
     >
       {children}
@@ -342,8 +342,8 @@ export default function FullCalendar({
   const dayEvents = useMemo(() => eventsForDay(events, cursor), [events, cursor]);
 
   return (
-    <div className="flex min-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-3xl border-2 border-beedero-border bg-beedero-white shadow-sm">
-      <div className="flex flex-col gap-3 border-b-2 border-beedero-border bg-gradient-to-r from-beedero-yellow/35 via-beedero-yellow/15 to-beedero-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <div className="flex min-h-[calc(100vh-14rem)] flex-col overflow-hidden rounded-3xl border-2 border-beedero-border bg-beedero-black text-beedero-white shadow-sm">
+      <div className="flex flex-col gap-3 border-b-2 border-beedero-border bg-beedero-black p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
         <div className="flex flex-wrap items-center gap-2">
           <NavButton onClick={goBack} label="Previous">
             ‹
@@ -354,11 +354,11 @@ export default function FullCalendar({
           <NavButton onClick={goForward} label="Next">
             ›
           </NavButton>
-          <h2 className="text-base font-extrabold text-beedero-black sm:text-lg">{headerLabel}</h2>
+          <h2 className="text-base font-extrabold text-beedero-white sm:text-lg">{headerLabel}</h2>
         </div>
         <ViewModeToggle viewMode={viewMode} onChange={setViewMode} />
       </div>
-      <div className="border-b border-beedero-border bg-beedero-white px-4 py-3 sm:px-5">
+      <div className="border-b border-beedero-border bg-beedero-black px-4 py-3 sm:px-5">
         {roleCounts && onRoleFilterChange && roleFilter ? (
           <EventRoleFilterBar
             value={roleFilter}
@@ -366,9 +366,9 @@ export default function FullCalendar({
             counts={roleCounts}
           />
         ) : (
-          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-beedero-black/70">
+          <div className="flex flex-wrap items-center gap-4 text-xs font-semibold text-white/70">
             <span className="flex items-center gap-2">
-              <span className="size-3 rounded bg-beedero-black" />
+              <span className="size-3 rounded bg-beedero-yellow" />
               Organized by you
             </span>
             <span className="flex items-center gap-2">
@@ -401,7 +401,7 @@ export default function FullCalendar({
                 <div
                   key={key}
                   className={`min-h-[7rem] border-b border-r border-beedero-border p-1.5 transition-colors sm:min-h-[8.5rem] sm:p-2 ${
-                    inCurrentMonth ? "bg-beedero-white" : "bg-beedero-yellow/10"
+                    inCurrentMonth ? "bg-beedero-black" : "bg-white/5"
                   } ${isToday ? "bg-beedero-yellow/20" : ""}`}
                 >
                   <p
@@ -409,8 +409,8 @@ export default function FullCalendar({
                       isToday
                         ? "bg-beedero-black text-beedero-yellow shadow-sm"
                         : inCurrentMonth
-                          ? "text-beedero-black"
-                          : "text-beedero-black/35"
+                          ? "text-beedero-white"
+                          : "text-white/35"
                     }`}
                   >
                     {day.getDate()}
@@ -420,7 +420,7 @@ export default function FullCalendar({
                       <EventChip key={`${key}-${event.id}`} event={event} compact />
                     ))}
                     {dayEventsList.length > 3 && (
-                      <p className="px-1 text-[10px] font-extrabold text-beedero-black">
+                      <p className="px-1 text-[10px] font-extrabold text-beedero-white">
                         +{dayEventsList.length - 3} more
                       </p>
                     )}
@@ -441,7 +441,7 @@ export default function FullCalendar({
               <div
                 key={dateKey(day)}
                 className={`flex min-h-[12rem] flex-col sm:min-h-[calc(100vh-18rem)] ${
-                  isToday ? "bg-beedero-yellow/10" : "bg-beedero-white"
+                  isToday ? "bg-beedero-yellow/10" : "bg-beedero-black"
                 }`}
               >
                 <div
@@ -451,7 +451,7 @@ export default function FullCalendar({
                 >
                   <p
                     className={`text-xs font-extrabold uppercase tracking-wide ${
-                      isToday ? "text-beedero-yellow/80" : "text-beedero-black/60"
+                      isToday ? "text-beedero-yellow/80" : "text-white/60"
                     }`}
                   >
                     {WEEKDAY_LABELS[(day.getDay() + 6) % 7]}
@@ -460,7 +460,7 @@ export default function FullCalendar({
                 </div>
                 <div className="flex flex-1 flex-col gap-2 overflow-y-auto p-2">
                   {dayEventsList.length === 0 && (
-                    <p className="px-1 py-4 text-center text-xs font-medium text-beedero-black/40">
+                    <p className="px-1 py-4 text-center text-xs font-medium text-white/40">
                       No events
                     </p>
                   )}
@@ -475,11 +475,11 @@ export default function FullCalendar({
       )}
 
       {viewMode === "day" && (
-        <div className="flex flex-1 flex-col gap-4 bg-gradient-to-b from-beedero-yellow/10 to-beedero-white p-4 sm:p-6">
+        <div className="flex flex-1 flex-col gap-4 bg-beedero-black p-4 sm:p-6">
           {dayEvents.length === 0 ? (
             <div className="flex flex-1 flex-col items-center justify-center rounded-2xl border-2 border-dashed border-beedero-border bg-beedero-yellow/15 p-8 text-center">
-              <p className="text-sm font-extrabold text-beedero-black">No events on this day</p>
-              <p className="mt-1 text-sm text-beedero-black/60">
+              <p className="text-sm font-extrabold text-beedero-white">No events on this day</p>
+              <p className="mt-1 text-sm text-white/60">
                 Create an event above or accept an invitation from your feed.
               </p>
             </div>
@@ -490,7 +490,7 @@ export default function FullCalendar({
       )}
 
       {events.length === 0 && viewMode === "month" && (
-        <div className="border-t-2 border-beedero-border bg-beedero-yellow/15 px-5 py-4 text-sm font-medium text-beedero-black/70">
+        <div className="border-t-2 border-beedero-border bg-beedero-yellow/15 px-5 py-4 text-sm font-medium text-beedero-white">
           {emptyCalendarMessage(roleFilter)}
         </div>
       )}

@@ -71,13 +71,14 @@ export default async function FeedPage() {
     );
     const vitalityPromise = safeFetch(apiFetch<Vitality>("/investors/me/vitality/"), null);
 
-    me = await mePromise;
-    const [feed, posts, recRes, vitalityRes] = await Promise.all([
+    const [meRes, feed, posts, recRes, vitalityRes] = await Promise.all([
+      mePromise,
       feedPromise,
       postsPromise,
       recPromise,
       vitalityPromise,
     ]);
+    me = meRes;
     ({ items, next_cursor } = feed);
     myPosts = posts;
     recommendations = recRes;

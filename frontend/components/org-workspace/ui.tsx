@@ -63,7 +63,7 @@ export function OrgMark({
   );
 }
 
-/** A white brutalist card — the workspace's default content surface. */
+/** A black brutalist card — the workspace's default content surface. */
 export function OrgCard({
   children,
   className = "",
@@ -76,8 +76,8 @@ export function OrgCard({
   id?: string;
 }) {
   const tones = {
-    white: "bg-white text-org-ink",
-    cream: "bg-org-cream text-org-ink",
+    white: "bg-org-ink text-white",
+    cream: "bg-org-ink text-white",
     yellow: "bg-beedero-yellow text-org-ink",
     ink: "bg-org-ink text-white",
   };
@@ -100,7 +100,7 @@ export function OrgCardHeading({
 }) {
   return (
     <div>
-      <p className={`${orgEyebrowClass} ${onDark ? "text-beedero-yellow" : "text-org-ink"}`}>
+      <p className={`${orgEyebrowClass} ${onDark ? "text-beedero-yellow" : "text-current"}`}>
         {eyebrow}
       </p>
       <h2 className="mt-2 text-3xl font-black tracking-[-0.02em]">{title}</h2>
@@ -109,7 +109,7 @@ export function OrgCardHeading({
 }
 
 export const orgInkButtonClass =
-  "flex items-center gap-2 bg-org-ink px-3 py-2 text-xs font-bold text-white transition hover:bg-black";
+  "flex items-center gap-2 bg-beedero-yellow px-3 py-2 text-xs font-bold text-org-ink transition hover:bg-white";
 
 export const orgOutlineButtonClass =
-  "flex items-center gap-2 border border-black/30 px-4 py-2.5 text-xs font-bold text-org-ink transition hover:border-org-ink hover:bg-org-chip";
+  "flex items-center gap-2 border border-white/30 px-4 py-2.5 text-xs font-bold text-white transition hover:border-beedero-yellow hover:bg-white/10";

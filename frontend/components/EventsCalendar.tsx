@@ -282,7 +282,7 @@ export function EventsCalendar({
   if (embedded) return calendar;
 
   return (
-    <div className="rounded-3xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
+    <div className="rounded-3xl border-2 border-beedero-border bg-beedero-black p-5 text-beedero-white shadow-sm">
       {calendar}
     </div>
   );

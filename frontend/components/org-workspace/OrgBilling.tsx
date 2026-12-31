@@ -28,6 +28,7 @@ import { OrgCard, OrgCardHeading, orgEyebrowClass, orgInkButtonClass, orgOutline
 
 export type BillingNotice = "welcome" | "checkout_success" | "checkout_cancelled" | null;
 
+/** Short labels for the plan states the API returns (`lib/billing.ts`). */
 const STATE_LABELS: Record<OrgBilling["state"], string> = {
   free_year: "Free year",
   trialing: "Card on file",
@@ -40,6 +41,11 @@ const STATE_LABELS: Record<OrgBilling["state"], string> = {
 
 /* -------------------------------------------------------------- actions */
 
+/**
+ * Starts a billing action that answers with a Stripe URL, then leaves the
+ * app for that page. `busy` stays true while the request runs and while the
+ * browser is navigating away, so the button cannot be pressed twice.
+ */
 function useGoTo() {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -60,6 +66,7 @@ function useGoTo() {
   return { go, error, busy: pending || leaving };
 }
 
+/** Opens Stripe's customer portal: card, receipts, plan switch, cancel. */
 export function PortalButton({ slug, label = "Manage billing" }: { slug: string; label?: string }) {
   const { go, error, busy } = useGoTo();
   return (
@@ -90,6 +97,8 @@ export function PlanPicker({
   billing: OrgBilling;
   onDark?: boolean;
 }) {
+  // Prefer the prices the API sent for this organisation; fall back to the
+  // display amounts in lib/billing.ts if that list is empty.
   const prices = billing.prices.length > 0 ? billing.prices : PRICES_BY_KIND[billing.kind ?? "company"];
   const [plan, setPlan] = useState<PlanChoice>(billing.plan === "monthly" ? "monthly" : "yearly");
   const { go, error, busy } = useGoTo();
@@ -125,6 +134,8 @@ export function PlanPicker({
           );
         })}
       </div>
+      {/* Checkout: during a free year this only stores a card; the first
+          charge is the day the free year ends. */}
       <button
         type="button"
         disabled={busy}
@@ -145,6 +156,7 @@ export function PlanPicker({
   );
 }
 
+/** Promo code for an organisation that does not have a plan yet. */
 function RedeemCodeForm({ slug, onDark = false }: { slug: string; onDark?: boolean }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -186,12 +198,18 @@ function RedeemCodeForm({ slug, onDark = false }: { slug: string; onDark?: boole
           placeholder="10OFF"
           spellCheck={false}
           aria-label="Code"
-          className="w-full max-w-60 border-2 border-org-ink bg-white px-3 py-2 text-sm font-bold tracking-[0.08em] text-org-ink outline-none focus:ring-4 focus:ring-beedero-yellow"
+          className={`w-full max-w-60 border-2 px-3 py-2 text-sm font-bold tracking-[0.08em] outline-none focus:ring-4 focus:ring-beedero-yellow ${
+            onDark
+              ? "border-white/30 bg-black text-white placeholder:text-white/40"
+              : "border-org-ink bg-white text-org-ink"
+          }`}
         />
         <button
           type="submit"
           disabled={pending || !code.trim()}
-          className="border-2 border-org-ink bg-white px-4 text-xs font-black text-org-ink disabled:opacity-50"
+          className={`border-2 px-4 text-xs font-black disabled:opacity-50 ${
+            onDark ? "border-white/30 bg-black text-white" : "border-org-ink bg-white text-org-ink"
+          }`}
         >
           {pending ? "…" : "Apply"}
         </button>
@@ -215,7 +233,7 @@ function NoticeBar({
   onClose?: () => void;
 }) {
   const tones = {
-    white: "bg-white text-org-ink",
+    white: "bg-org-ink text-white",
     ink: "bg-org-ink text-white",
     alert: "bg-[#ffe1dc] text-org-ink",
   };
@@ -261,6 +279,8 @@ export function OrgPlanNotice({
     window.history.replaceState(null, "", `/dashboard/${slug}`);
   }
 
+  // No plan: the workspace is blocked, so the notice is the plan picker
+  // itself rather than a dismissible bar.
   if (!billing.has_access) {
     const ended = billing.state === "lapsed";
     return (
@@ -355,6 +375,11 @@ export function OrgPlanNotice({
 
 /* ------------------------------------------------------------------ tab */
 
+/**
+ * The Plan tab. Left card: current plan, price and the action that fits the
+ * state (Stripe portal, plan picker, or nothing while the plan is
+ * complimentary). Right card: how invoices and the Portuguese fatura arrive.
+ */
 export function OrgBillingPanel({
   name,
   slug,
@@ -366,11 +391,13 @@ export function OrgBillingPanel({
   billing: OrgBilling | null;
   canManage: boolean;
 }) {
+  // The workspace still opens if billing failed to load; only this tab
+  // says the plan is unavailable.
   if (!billing) {
     return (
       <OrgCard>
-        <OrgCardHeading eyebrow="Plan" title="Unavailable right now." />
-        <p className="mt-3 text-sm text-black/60">The plan couldn&apos;t be loaded. Try again in a moment.</p>
+        <OrgCardHeading eyebrow="Plan" title="Unavailable right now." onDark />
+        <p className="mt-3 text-sm text-white/60">The plan couldn&apos;t be loaded. Try again in a moment.</p>
       </OrgCard>
     );
   }
@@ -389,6 +416,8 @@ export function OrgBillingPanel({
         ? "Ends on"
         : "Renews on";
 
+  // Definition list under the summary: status, kind, plan, then price and
+  // dates only when they apply.
   const rows: [string, string][] = [
     ["Status", STATE_LABELS[billing.state]],
     ["Type", `${kindLabel(kind)} · ${kindShort(kind)}`],
@@ -413,7 +442,7 @@ export function OrgBillingPanel({
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(280px,0.6fr)]">
       <OrgCard>
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <OrgCardHeading eyebrow="Plan" title={billing.plan ? `${PLAN_LABELS[billing.plan]}.` : "No plan yet."} />
+          <OrgCardHeading eyebrow="Plan" title={billing.plan ? `${PLAN_LABELS[billing.plan]}.` : "No plan yet."} onDark />
           <span
             className={`border border-org-ink px-2 py-1 text-[10px] font-black uppercase ${
               billing.has_access && billing.state !== "past_due" ? "bg-beedero-yellow" : "bg-[#ffe1dc]"
@@ -422,55 +451,60 @@ export function OrgBillingPanel({
             {STATE_LABELS[billing.state]}
           </span>
         </div>
-        <p className="mt-3 max-w-2xl text-sm leading-6 text-black/65">{billingSummary(name, billing)}</p>
-        <p className="mt-2 max-w-2xl text-xs leading-5 text-black/55">
+        <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">{billingSummary(name, billing)}</p>
+        <p className="mt-2 max-w-2xl text-xs leading-5 text-white/55">
           {billing.state === "comp"
             ? "Free for now. People, startups and companies aren't charged."
             : kind === "startup"
-              ? `The startup plan: ${kindPriceLine("startup")}. Once ${name} is incorporated, confirm its registry under Verification and it becomes a company (${kindPriceLine("company")}).`
+              ? `The startup plan: ${kindPriceLine("startup")}. Once ${name} is incorporated, upload proof of existence under Verification and it becomes a company (${kindPriceLine("company")}).`
               : `The company plan: ${kindPriceLine("company")}.`}
         </p>
 
-        <dl className="mt-5 divide-y divide-black/10 border-y border-black/10 text-sm">
+        <dl className="mt-5 divide-y divide-white/10 border-y border-white/10 text-sm">
           {rows.map(([label, value]) => (
             <div key={label} className="flex justify-between gap-4 py-2.5">
-              <dt className="text-black/55">{label}</dt>
+              <dt className="text-white/55">{label}</dt>
               <dd className="text-right font-bold">{value}</dd>
             </div>
           ))}
         </dl>
 
         <div className="mt-6 flex flex-col gap-4">
+          {/* Members can read the plan. Only owners and admins can change it. */}
           {!canManage ? (
-            <p className="text-sm text-black/55">Only owners and admins can change the plan.</p>
+            <p className="text-sm text-white/55">Only owners and admins can change the plan.</p>
           ) : billing.managed_by_stripe ? (
             <>
-              <p className="text-sm leading-6 text-black/65">
+              <p className="text-sm leading-6 text-white/70">
                 Change the card, switch between monthly and yearly, see receipts or cancel — on Stripe.
               </p>
               <PortalButton slug={slug} />
             </>
-          ) : billing.state === "comp" ? null : (
+          ) : billing.state === "comp" ? (
+            // Complimentary plan: free for now, so there is nothing to buy.
+            null
+          ) : (
             <>
               {billing.state === "free_year" && (
-                <p className="text-sm leading-6 text-black/65">
+                <p className="text-sm leading-6 text-white/70">
                   Adding a card now is optional. Without one, {name} pauses when the free year ends.
                 </p>
               )}
-              <PlanPicker slug={slug} billing={billing} />
-              {!billing.has_access && <RedeemCodeForm slug={slug} />}
+              <PlanPicker slug={slug} billing={billing} onDark />
+              {!billing.has_access && <RedeemCodeForm slug={slug} onDark />}
             </>
           )}
         </div>
       </OrgCard>
 
+      {/* Receipts come from Stripe; the Portuguese fatura is emailed after. */}
       <OrgCard tone="cream">
         <p className={orgEyebrowClass}>Invoices</p>
-        <p className="mt-3 text-sm leading-6 text-black/70">
+        <p className="mt-3 text-sm leading-6 text-white/70">
           Stripe emails a receipt for every payment. The fatura — the Portuguese invoice, with your
           VAT number — follows by email.
         </p>
-        <p className="mt-3 text-sm leading-6 text-black/70">
+        <p className="mt-3 text-sm leading-6 text-white/70">
           Add the company&apos;s VAT number at checkout{billing.managed_by_stripe ? " or in Manage billing" : ""} so
           it appears on the fatura.
         </p>

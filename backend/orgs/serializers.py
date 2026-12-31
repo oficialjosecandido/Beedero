@@ -144,11 +144,38 @@ class FundraiseRoundSerializer(serializers.ModelSerializer):
             "raised_amount",
             "use_of_funds",
             "stage",
+            "interest_rate",
+            "interest_negotiable",
             "is_open",
             "opened_at",
             "closed_at",
         ]
         read_only_fields = ["org", "raised_amount", "is_open", "opened_at", "closed_at"]
+
+    def validate(self, attrs):
+        stage = attrs.get("stage")
+        if stage == FundraiseRound.Stage.LOAN:
+            errors = {}
+            ask = attrs.get("ask_amount")
+            rate = attrs.get("interest_rate")
+            if ask in (None, "") or ask <= 0:
+                errors["ask_amount"] = ["A loan needs an ask."]
+            if rate in (None, ""):
+                errors["interest_rate"] = ["A loan needs an interest rate."]
+            elif rate <= 0:
+                errors["interest_rate"] = ["The interest rate must be greater than zero."]
+            attrs.setdefault("interest_negotiable", False)
+            if errors:
+                raise serializers.ValidationError(errors)
+            attrs["valuation"] = None
+        else:
+            if attrs.get("interest_rate") not in (None, ""):
+                raise serializers.ValidationError(
+                    {"interest_rate": ["An interest rate belongs to a loan."]}
+                )
+            attrs["interest_rate"] = None
+            attrs["interest_negotiable"] = False
+        return attrs
 
 
 class FeedPostSerializer(serializers.Serializer):

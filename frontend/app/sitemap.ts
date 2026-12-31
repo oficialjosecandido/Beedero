@@ -10,6 +10,26 @@ type SitemapPayload = {
   jobs: { id: number; lastmod: string }[];
 };
 
+/**
+ * Rendered on every request, never cached.
+ *
+ * A sitemap route is a cached Route Handler by default, and this one got stuck:
+ * for two months beedero.com/sitemap.xml served an entry generated before the
+ * November routing change — eleven URLs, `/cases` among them (deleted, now a
+ * 308), and not one person or organisation page. Repeated requests answered
+ * `x-nextjs-cache: HIT` against a build that had long since moved on, on the
+ * App Service hostname as well as the apex domain, so a stale cache entry on
+ * the server was outliving the deploys meant to replace it.
+ *
+ * Googlebot asks for this file a handful of times a day, so rendering it per
+ * request costs one API call for something that cannot silently go out of date
+ * again. The trade is that an API outage drops the sitemap to the static
+ * marketing URLs below for as long as it lasts, instead of serving the last
+ * good copy — which is the better failure of the two: an incomplete sitemap
+ * repairs itself on the next crawl, a wrong one doesn't.
+ */
+export const dynamic = "force-dynamic";
+
 function staticEntries(lastModified: Date): MetadataRoute.Sitemap {
   return [
     { url: SITE_URL, lastModified, changeFrequency: "weekly", priority: 1 },
@@ -29,6 +49,8 @@ function staticEntries(lastModified: Date): MetadataRoute.Sitemap {
     { url: `${SITE_URL}/disputes`, lastModified, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/about`, lastModified, changeFrequency: "yearly", priority: 0.4 },
     { url: `${SITE_URL}/legal-information`, lastModified, changeFrequency: "yearly", priority: 0.2 },
+    // Required by Google Play for the mobile app, and public either way.
+    { url: `${SITE_URL}/child-safety`, lastModified, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/terms`, lastModified, changeFrequency: "yearly", priority: 0.2 },
     { url: `${SITE_URL}/privacy`, lastModified, changeFrequency: "yearly", priority: 0.2 },
   ];
@@ -39,7 +61,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const entries = staticEntries(lastModified);
 
   try {
-    const data = await publicFetch<SitemapPayload>("/public/sitemap/", 3600);
+    // `0` = uncached, matching the route above. Left to default (300s) the
+    // fetch cache would be the second place a stale list could hide.
+    const data = await publicFetch<SitemapPayload>("/public/sitemap/", 0);
 
     for (const org of data.orgs) {
       entries.push({

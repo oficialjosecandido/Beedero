@@ -17,7 +17,7 @@ import type { AffiliationSummary, TeamInviteQuota, TeamInviteSummary } from "@/l
 import { useActionToast } from "@/lib/use-action-toast";
 
 const fieldClass =
-  "w-full rounded-xl border border-beedero-border bg-white px-3 py-2.5 text-sm text-beedero-black outline-none transition-colors focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60";
+  "w-full rounded-xl border border-beedero-border bg-black px-3 py-2.5 text-sm text-beedero-white outline-none transition-colors focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60";
 
 type PersonMatch = {
   handle: string;
@@ -47,7 +47,7 @@ function PersonAvatar({ name, avatar }: { name: string; avatar?: string | null }
     );
   }
   return (
-    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-sm font-semibold text-zinc-500 ring-1 ring-beedero-border">
+    <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-white/55 ring-1 ring-beedero-border">
       {name.charAt(0).toUpperCase()}
     </span>
   );
@@ -105,7 +105,7 @@ function UsernameField() {
   const searching = normalizedQuery.length >= 2 && loading;
 
   return (
-    <div className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700">
+    <div className="flex flex-col gap-1.5 text-sm font-medium text-white/80">
       <label htmlFor="team-member-username">Username</label>
       <div className="relative">
         <input
@@ -130,10 +130,10 @@ function UsernameField() {
           className={fieldClass}
         />
         {menuOpen && normalizedQuery.length >= 2 && (
-          <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-beedero-border bg-white shadow-lg">
-            {searching && <p className="px-3 py-2 text-xs text-zinc-500">Searching…</p>}
+          <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-beedero-border bg-black shadow-lg">
+            {searching && <p className="px-3 py-2 text-xs text-white/55">Searching…</p>}
             {!searching && visibleMatches.length === 0 && (
-              <p className="px-3 py-2 text-xs text-zinc-500">No people found with that username.</p>
+              <p className="px-3 py-2 text-xs text-white/55">No people found with that username.</p>
             )}
             {!searching &&
               visibleMatches.map((person) => (
@@ -146,8 +146,8 @@ function UsernameField() {
                 >
                   <PersonAvatar name={person.name} avatar={person.avatar} />
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-zinc-900">{person.name}</span>
-                    <span className="block truncate text-xs text-zinc-500">
+                    <span className="block truncate text-sm font-semibold text-beedero-white">{person.name}</span>
+                    <span className="block truncate text-xs text-white/55">
                       {formatAtHandle(person.handle)}
                     </span>
                   </span>
@@ -156,15 +156,15 @@ function UsernameField() {
           </div>
         )}
       </div>
-      <span className="text-xs font-normal text-subtle">
+      <span className="text-xs font-normal text-white/50">
         Type their Beedero username to confirm you have the right person.
       </span>
       {selected && (
-        <div className="mt-1 flex items-center gap-3 rounded-xl border border-beedero-border bg-white px-3 py-2.5">
+        <div className="mt-1 flex items-center gap-3 rounded-xl border border-beedero-border bg-black px-3 py-2.5">
           <PersonAvatar name={selected.name} avatar={selected.avatar} />
           <div className="min-w-0">
-            <p className="truncate text-sm font-semibold text-zinc-900">{selected.name}</p>
-            <p className="truncate text-xs text-zinc-500">{formatAtHandle(selected.handle)}</p>
+            <p className="truncate text-sm font-semibold text-beedero-white">{selected.name}</p>
+            <p className="truncate text-xs text-white/55">{formatAtHandle(selected.handle)}</p>
           </div>
           <span className="ml-auto rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
             Matched
@@ -176,7 +176,7 @@ function UsernameField() {
 }
 
 const STATUS_STYLES: Record<AffiliationSummary["status"], string> = {
-  self_declared: "bg-zinc-200 text-zinc-600",
+  self_declared: "bg-white/15 text-white/70",
   pending: "bg-beedero-yellow text-beedero-black",
   verified: "bg-emerald-600 text-white",
   disputed: "bg-red-100 text-danger-strong",
@@ -228,12 +228,12 @@ function PendingRow({
     <div className="flex flex-col gap-2 rounded-xl border border-beedero-border p-3 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="font-medium text-zinc-950">{affiliation.person.name}</p>
-          <p className="text-xs text-zinc-500">
+          <p className="font-medium text-beedero-white">{affiliation.person.name}</p>
+          <p className="text-xs text-white/55">
             {affiliationRoleLabel(affiliation)}
           </p>
         </div>
-        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600">
+        <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/70">
           Since {formatDate(affiliation.started_on)}
         </span>
       </div>
@@ -264,8 +264,8 @@ function TeamRow({ affiliation }: { affiliation: AffiliationSummary }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-beedero-border p-3 text-sm">
       <div>
-        <p className="font-medium text-zinc-950">{affiliation.person.name}</p>
-        <p className="text-xs text-zinc-500">
+        <p className="font-medium text-beedero-white">{affiliation.person.name}</p>
+        <p className="text-xs text-white/55">
           {affiliationRoleLabel(affiliation)} · Since {formatDate(affiliation.started_on)}
         </p>
       </div>
@@ -289,7 +289,7 @@ function AddTeamMemberForm({ slug }: { slug: string }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="self-start rounded-xl border border-dashed border-beedero-border px-4 py-2.5 text-sm font-semibold text-beedero-black transition-colors hover:border-beedero-black hover:bg-beedero-yellow/10"
+        className="self-start rounded-xl border border-dashed border-beedero-border px-4 py-2.5 text-sm font-semibold text-beedero-white transition-colors hover:border-beedero-black hover:bg-beedero-yellow/10"
       >
         + Add team member
       </button>
@@ -299,21 +299,21 @@ function AddTeamMemberForm({ slug }: { slug: string }) {
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-4 rounded-2xl border border-beedero-border bg-zinc-50/40 p-4"
+      className="flex flex-col gap-4 rounded-2xl border border-beedero-border bg-beedero-black p-4"
     >
       <input type="hidden" name="slug" value={slug} />
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-sm font-extrabold text-zinc-900">Add team member</h3>
+        <h3 className="text-sm font-extrabold text-beedero-white">Add team member</h3>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="text-sm font-semibold text-zinc-500 hover:text-beedero-black"
+          className="text-sm font-semibold text-white/55 hover:text-beedero-white"
         >
           Cancel
         </button>
       </div>
       <UsernameField />
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-white/80">
         Role
         <input
           name="title"
@@ -322,22 +322,22 @@ function AddTeamMemberForm({ slug }: { slug: string }) {
           placeholder="e.g. Senior Engineer"
           className={fieldClass}
         />
-        <span className="text-xs font-normal text-subtle">Free text, max 100 characters.</span>
+        <span className="text-xs font-normal text-white/50">Free text, max 100 characters.</span>
       </label>
       <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-white/80">
           <span className="min-h-10">Started</span>
           <DateInput name="started_on" required className={fieldClass} />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-white/80">
           <span className="min-h-10">
             Ended{" "}
-            <span className="font-normal text-subtle">(blank = ongoing)</span>
+            <span className="font-normal text-white/50">(blank = ongoing)</span>
           </span>
           <DateInput name="ended_on" className={fieldClass} />
         </label>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-white/55">
         They&apos;ll need to accept before this is marked verified. Founder status can only be
         self-declared by the person, never added by the org.
       </p>
@@ -355,8 +355,8 @@ function AddTeamMemberForm({ slug }: { slug: string }) {
 const INVITE_ANSWER_STYLES: Record<TeamInviteSummary["answer"], string> = {
   open: "bg-beedero-yellow text-beedero-black",
   accepted: "bg-emerald-600 text-white",
-  declined: "bg-zinc-200 text-zinc-600",
-  expired: "bg-zinc-100 text-zinc-500",
+  declined: "bg-white/15 text-white/70",
+  expired: "bg-white/10 text-white/55",
 };
 
 function InviteRow({ invite }: { invite: TeamInviteSummary }) {
@@ -365,8 +365,8 @@ function InviteRow({ invite }: { invite: TeamInviteSummary }) {
       <div className="min-w-0">
         {/* The address is shown in full here and only here: the org typed it in,
             so it is telling them nothing they didn't already know. */}
-        <p className="truncate font-medium text-zinc-950">{invite.name || invite.email}</p>
-        <p className="truncate text-xs text-zinc-500">
+        <p className="truncate font-medium text-beedero-white">{invite.name || invite.email}</p>
+        <p className="truncate text-xs text-white/55">
           {invite.title || invite.role_label}
           {invite.name && ` · ${invite.email}`}
           {invite.answer === "open" && ` · expires ${formatDate(invite.expires_at)}`}
@@ -406,12 +406,12 @@ function InviteByEmailForm({ slug, quota }: { slug: string; quota: TeamInviteQuo
           type="button"
           onClick={() => setOpen(true)}
           disabled={exhausted}
-          className="self-start rounded-xl border border-dashed border-beedero-border px-4 py-2.5 text-sm font-semibold text-beedero-black transition-colors hover:border-beedero-black hover:bg-beedero-yellow/10 disabled:opacity-50"
+          className="self-start rounded-xl border border-dashed border-beedero-border px-4 py-2.5 text-sm font-semibold text-beedero-white transition-colors hover:border-beedero-black hover:bg-beedero-yellow/10 disabled:opacity-50"
         >
           + Invite by email
         </button>
         {quota && (
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-white/55">
             {exhausted
               ? `That's ${quota.per_day} invites today — the daily limit. More tomorrow.`
               : `${quota.remaining_today} of ${quota.per_day} invites left today.`}
@@ -424,29 +424,29 @@ function InviteByEmailForm({ slug, quota }: { slug: string; quota: TeamInviteQuo
   return (
     <form
       action={formAction}
-      className="flex flex-col gap-4 rounded-2xl border border-beedero-border bg-zinc-50/40 p-4"
+      className="flex flex-col gap-4 rounded-2xl border border-beedero-border bg-beedero-black p-4"
     >
       <input type="hidden" name="slug" value={slug} />
       <div className="flex items-start justify-between gap-3">
-        <h3 className="text-sm font-extrabold text-zinc-900">Invite by email</h3>
+        <h3 className="text-sm font-extrabold text-beedero-white">Invite by email</h3>
         <button
           type="button"
           onClick={() => setOpen(false)}
-          className="text-sm font-semibold text-zinc-500 hover:text-beedero-black"
+          className="text-sm font-semibold text-white/55 hover:text-beedero-white"
         >
           Cancel
         </button>
       </div>
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-white/80">
         Email
         <input type="email" name="email" required maxLength={254} className={fieldClass} />
       </label>
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700">
-        Name <span className="font-normal text-subtle">(optional)</span>
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-white/80">
+        Name <span className="font-normal text-white/50">(optional)</span>
         <input name="name" maxLength={120} className={fieldClass} />
       </label>
       <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2">
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-white/80">
           <span className="min-h-10">Role</span>
           <input
             name="title"
@@ -456,14 +456,14 @@ function InviteByEmailForm({ slug, quota }: { slug: string; quota: TeamInviteQuo
             className={fieldClass}
           />
         </label>
-        <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700">
+        <label className="flex flex-col gap-1.5 text-sm font-medium text-white/80">
           <span className="min-h-10">
-            Started <span className="font-normal text-subtle">(optional)</span>
+            Started <span className="font-normal text-white/50">(optional)</span>
           </span>
           <DateInput name="started_on" className={fieldClass} />
         </label>
       </div>
-      <p className="text-xs text-zinc-500">
+      <p className="text-xs text-white/55">
         We email this person once on your organisation&apos;s behalf, with one reminder if they
         don&apos;t answer — and then never again. They decide whether this goes on their profile;
         nothing is added until they say yes. If they already have a Beedero account we skip the
@@ -500,6 +500,7 @@ export function AffiliationsTab({
       <EmptyState
         title="Affiliations"
         description="Affiliation management is only available to organization owners and admins."
+        tone="dark"
       />
     );
   }
@@ -514,7 +515,7 @@ export function AffiliationsTab({
     <div className="flex flex-col gap-6">
       {pending.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-extrabold uppercase tracking-[0.14em] text-zinc-500">
+          <h3 className="text-sm font-extrabold uppercase tracking-[0.14em] text-white/55">
             Pending confirmation
           </h3>
           {pending.map((affiliation) => (
@@ -529,13 +530,14 @@ export function AffiliationsTab({
       )}
 
       <div className="flex flex-col gap-3">
-        <h3 className="text-sm font-extrabold uppercase tracking-[0.14em] text-zinc-500">
+        <h3 className="text-sm font-extrabold uppercase tracking-[0.14em] text-white/55">
           Affiliations
         </h3>
         {affiliations.length === 0 ? (
           <EmptyState
             title="No affiliations yet"
             description="Add a team member or wait for people to declare their affiliation with your org."
+            tone="dark"
           />
         ) : (
           <div className="flex flex-col gap-2">
@@ -548,7 +550,7 @@ export function AffiliationsTab({
 
       {teamInvites.length > 0 && (
         <div className="flex flex-col gap-3">
-          <h3 className="text-sm font-extrabold uppercase tracking-[0.14em] text-zinc-500">
+          <h3 className="text-sm font-extrabold uppercase tracking-[0.14em] text-white/55">
             Email invites
           </h3>
           <div className="flex flex-col gap-2">

@@ -76,7 +76,7 @@ export const SEO_PERSONAS: SeoPersona[] = [
     navLabel: "Founders",
     title: "Verified founder profiles",
     description:
-      "Beedero checks founder status against the company's certidão permanente — nothing to upload. Free profile, LinkedIn import and co-founder matching. Currently for companies registered in Portugal.",
+      "Beedero checks founder status against the company's documents. You upload them and say what they are. Free profile, LinkedIn import and co-founder matching. Currently for companies registered in Portugal.",
     keywords: [
       "verified founder profile",
       "founder verification",
@@ -88,13 +88,13 @@ export const SEO_PERSONAS: SeoPersona[] = [
     h1: "Verified founder profiles",
     // The one place on the site where the registry check is explained at
     // length, because this is the page about it.
-    lead: "Beedero checks your founder status against your company's certidão permanente — the certificate the Portuguese commercial registry issues for every company. We read it ourselves, so there is nothing for you to upload and nothing for anyone to fake. For a startup with no company yet, we verify by hand instead.",
+    lead: "Beedero checks your founder status against your company's documents. You upload them and say what they are. We analyse them, and when the analysis is finished they are removed from our database. For a startup with no company yet, we verify by hand instead.",
     ctaLabel: "Join",
     ctaHref: "/register",
     points: [
       {
         title: "Checked against the registry",
-        body: "We read your company's certidão permanente from the commercial registry.",
+        body: "You upload the company documents and say what they are. After analysis, they are removed from our database.",
       },
       {
         title: "Set up in minutes",
@@ -246,7 +246,7 @@ export const SEO_PERSONAS: SeoPersona[] = [
     points: [
       {
         title: "Confirmed against the registry",
-        body: "We read your certidão permanente ourselves. There is nothing to upload.",
+        body: "You upload the company documents and say what they are. After analysis, they are removed from our database.",
       },
       {
         title: "A round only verified investors see",

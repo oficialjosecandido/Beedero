@@ -76,8 +76,19 @@ class VerificationSubmitView(OrgLookupMixin, APIView):
         if type_ not in VerificationType.values:
             return Response({"detail": "Invalid verification type."}, status=400)
 
-        payload = {k: v for k, v in request.data.items() if k != "type"}
-        files = dict(request.FILES.items())
+        payload = {
+            k: v
+            for k, v in request.data.items()
+            if k != "type" and k not in request.FILES
+        }
+        files = {}
+        for key in request.FILES:
+            uploaded = request.FILES.getlist(key)
+            if len(uploaded) == 1:
+                files[key] = uploaded[0]
+            else:
+                for index, uploaded_file in enumerate(uploaded, start=1):
+                    files[f"{key}_{index}"] = uploaded_file
 
         try:
             verification = submit_verification(org, request.user, type_, payload, files)

@@ -41,9 +41,8 @@ class Organization(models.Model):
     logo = models.ImageField(upload_to="org_logos/", blank=True, null=True)
     is_verified = models.BooleanField(default=False, db_index=True)
     is_fundraising = models.BooleanField(default=False, db_index=True)
-    # A public signal only. The loan itself is arranged outside Beedero —
-    # no amount, term or lender is stored. Independent of an equity round
-    # (`is_fundraising`), so both can be on at once.
+    # Public signal for an open loan round (`FundraiseRound.stage=loan`).
+    # The ask, interest rate and negotiable flag live on the round.
     open_to_loan = models.BooleanField(default=False, db_index=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -353,6 +352,7 @@ class FundraiseRound(models.Model):
         PRE_SEED = "pre_seed"
         SEED = "seed"
         SERIES_A = "series_a"
+        LOAN = "loan"
 
     org = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="fundraise_rounds")
     valuation = models.BigIntegerField(null=True, blank=True)
@@ -360,6 +360,9 @@ class FundraiseRound(models.Model):
     raised_amount = models.BigIntegerField(null=True, blank=True)
     use_of_funds = models.TextField(blank=True)
     stage = models.CharField(max_length=20, choices=Stage.choices)
+    # Loan rounds only. Equity rounds leave these empty.
+    interest_rate = models.DecimalField(max_digits=6, decimal_places=2, null=True, blank=True)
+    interest_negotiable = models.BooleanField(default=False)
     is_open = models.BooleanField(default=True)
     opened_at = models.DateTimeField(auto_now_add=True)
     closed_at = models.DateTimeField(null=True, blank=True)

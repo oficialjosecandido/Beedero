@@ -53,7 +53,17 @@ class VisibilityGrantAdmin(admin.ModelAdmin):
 
 @admin.register(FundraiseRound)
 class FundraiseRoundAdmin(admin.ModelAdmin):
-    list_display = ["org", "stage", "is_open", "opened_at", "closed_at", "ask_amount", "raised_amount"]
+    list_display = [
+        "org",
+        "stage",
+        "is_open",
+        "opened_at",
+        "closed_at",
+        "ask_amount",
+        "interest_rate",
+        "interest_negotiable",
+        "raised_amount",
+    ]
 
 
 @admin.register(RestrictedAccessLog)

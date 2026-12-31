@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import public_seo_views, views
+from . import public_seo_views, views, workspace
 from .create_flow import OrgOnboardView
 
 urlpatterns = [
@@ -12,6 +12,7 @@ urlpatterns = [
     path("orgs/search/", views.OrgSearchView.as_view()),
     path("orgs/<slug:slug>/", views.OrgProfileView.as_view()),
     path("orgs/<slug:slug>/onboarding/", views.OrgOnboardingView.as_view()),
+    path("orgs/<slug:slug>/workspace/", workspace.OrgWorkspaceView.as_view()),
     path("orgs/<slug:slug>/activate/", views.OrgActivateView.as_view()),
     path("orgs/<slug:slug>/insight/", views.OrgInsightView.as_view()),
     path("orgs/<slug:slug>/dataroom/", views.DataRoomView.as_view()),
@@ -19,7 +20,6 @@ urlpatterns = [
     path("orgs/<slug:slug>/sections/<str:kind>/fields/<str:key>/", views.SectionFieldView.as_view()),
     path("orgs/<slug:slug>/grants/", views.GrantListCreateView.as_view()),
     path("orgs/<slug:slug>/grants/<int:grant_id>/", views.GrantDetailView.as_view()),
-    path("orgs/<slug:slug>/loan/", views.OpenToLoanView.as_view()),
     path("orgs/<slug:slug>/rounds/", views.RoundOpenView.as_view()),
     path("orgs/<slug:slug>/rounds/close/", views.RoundCloseView.as_view()),
     path("orgs/<slug:slug>/posts/", views.OrgPostsView.as_view()),

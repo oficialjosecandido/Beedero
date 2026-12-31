@@ -35,7 +35,7 @@ function ApplicantAvatar({
     );
   }
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-sm font-semibold text-zinc-500 ring-1 ring-beedero-border">
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-sm font-semibold text-white/70 ring-1 ring-beedero-border">
       {name.charAt(0).toUpperCase()}
     </span>
   );
@@ -71,8 +71,8 @@ function ApplicationRow({
     <>
       <ApplicantAvatar name={applicant.name} profilePicture={applicant.profile_picture} />
       <div className="min-w-0">
-        <p className="font-medium text-zinc-950">{applicant.name}</p>
-        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-zinc-500">
+        <p className="font-medium text-beedero-white">{applicant.name}</p>
+        <div className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-white/55">
           {applicant.handle && <span>{formatAtHandle(applicant.handle)}</span>}
           {applicant.headline && <span>{applicant.headline}</span>}
         </div>
@@ -90,30 +90,30 @@ function ApplicationRow({
         ) : (
           <div className="flex min-w-0 items-center gap-2.5">{identity}</div>
         )}
-        <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-semibold text-zinc-600">
+        <span className="rounded-full bg-white/10 px-2 py-0.5 text-xs font-semibold text-white/70">
           {application.status}
         </span>
       </div>
-      {application.note && <p className="text-xs text-zinc-600">{application.note}</p>}
+      {application.note && <p className="text-xs text-white/70">{application.note}</p>}
       {application.external_link && (
         <a
           href={application.external_link}
           target="_blank"
           rel="noreferrer"
-          className="text-xs font-semibold text-beedero-black underline"
+          className="text-xs font-semibold text-beedero-white underline"
         >
           External link
         </a>
       )}
       {profileHref && (
-        <Link href={profileHref} className="text-xs font-semibold text-beedero-black underline">
+        <Link href={profileHref} className="text-xs font-semibold text-beedero-white underline">
           View public profile
         </Link>
       )}
-      <p className="text-xs text-zinc-400">Applied {formatDate(application.created_at)}</p>
+      <p className="text-xs text-white/40">Applied {formatDate(application.created_at)}</p>
 
       {application.status === "interested" ? (
-        <Link href="/messages" className="text-xs font-semibold text-beedero-black underline">
+        <Link href="/messages" className="text-xs font-semibold text-beedero-white underline">
           Message sent — continue in Messages
         </Link>
       ) : (
@@ -124,7 +124,7 @@ function ApplicationRow({
               type="button"
               disabled={isPending}
               onClick={() => handleStatus(option.value)}
-              className="rounded-lg border border-beedero-border px-2.5 py-1 text-xs font-medium hover:bg-beedero-yellow/20 disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-beedero-border px-2.5 py-1 text-xs font-medium text-beedero-white hover:bg-beedero-yellow/20 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {option.label}
             </button>
@@ -167,7 +167,7 @@ export function ApplicationsList({ slug, jobId }: { slug: string; jobId: number 
     );
   }
   if (items.length === 0) {
-    return <p className="border-t border-beedero-border pt-3 text-sm text-zinc-500">No applications yet.</p>;
+    return <p className="border-t border-beedero-border pt-3 text-sm text-white/55">No applications yet.</p>;
   }
 
   return (

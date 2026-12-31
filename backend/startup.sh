@@ -38,6 +38,8 @@ fi
 exec gunicorn beedero.wsgi \
   --bind="0.0.0.0:${PORT}" \
   --workers=3 \
+  --threads=4 \
+  --worker-class=gthread \
   --timeout=90 \
   --access-logfile=- \
   --error-logfile=-

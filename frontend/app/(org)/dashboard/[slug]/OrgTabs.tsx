@@ -8,7 +8,6 @@ import { QRCodeSVG } from "qrcode.react";
 import {
   closeRoundAction,
   createInviteAction,
-  setOpenToLoanAction,
   deleteActivityAction,
   deleteFieldAction,
   openRoundAction,
@@ -68,6 +67,8 @@ type FundraiseRound = {
   raised_amount: number | null;
   use_of_funds: string;
   stage: string;
+  interest_rate: string | number | null;
+  interest_negotiable: boolean;
   is_open: boolean;
   opened_at: string;
   closed_at: string | null;
@@ -244,7 +245,7 @@ function SectionFieldRow({ slug, kind, field }: { slug: string; kind: string; fi
 
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="w-28 shrink-0 truncate text-zinc-500">{field.key}</span>
+      <span className="w-28 shrink-0 truncate text-white/55">{field.key}</span>
       <form action={saveAction} className="flex flex-1 items-center gap-2">
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="kind" value={kind} />
@@ -252,12 +253,12 @@ function SectionFieldRow({ slug, kind, field }: { slug: string; kind: string; fi
         <input
           name="value"
           defaultValue={typeof field.value === "string" ? field.value : JSON.stringify(field.value)}
-          className="flex-1 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+          className="flex-1 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
         />
         <select
           name="visibility"
           defaultValue={field.visibility}
-          className="rounded-lg border border-beedero-border px-2 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+          className="rounded-lg border border-beedero-border bg-black px-2 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
         >
           <option value="public">public</option>
           <option value="restricted">restricted</option>
@@ -265,7 +266,7 @@ function SectionFieldRow({ slug, kind, field }: { slug: string; kind: string; fi
         </select>
         <button
           disabled={savePending}
-          className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium hover:bg-beedero-yellow disabled:opacity-50"
+          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-xs font-medium text-beedero-white hover:bg-beedero-yellow hover:text-beedero-black disabled:opacity-50"
         >
           {savePending ? "Saving..." : "Save"}
         </button>
@@ -300,15 +301,15 @@ function SectionAddFieldForm({ slug, kind }: { slug: string; kind: string }) {
         name="key"
         placeholder="new key"
         required
-        className="w-28 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+        className="w-28 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
       />
       <input
         name="value"
         placeholder="value"
         required
-        className="flex-1 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+        className="flex-1 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
       />
-      <select name="visibility" className="rounded-lg border border-beedero-border px-2 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60">
+      <select name="visibility" className="rounded-lg border border-beedero-border bg-black px-2 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60">
         <option value="">(inherits)</option>
         <option value="public">public</option>
         <option value="restricted">restricted</option>
@@ -334,22 +335,22 @@ function SectionCard({
   editable?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
+    <div className="flex flex-col gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <h3 className="font-extrabold text-zinc-900">{SECTION_LABELS[section.kind] ?? section.kind}</h3>
-        <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-500">
+        <h3 className="font-extrabold text-beedero-white">{SECTION_LABELS[section.kind] ?? section.kind}</h3>
+        <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white/55">
           {section.visibility}
         </span>
       </div>
       <div className="flex flex-col gap-2">
-        {section.fields.length === 0 && <p className="text-sm text-subtle">No fields yet.</p>}
+        {section.fields.length === 0 && <p className="text-sm text-white/50">No fields yet.</p>}
         {section.fields.map((field) =>
           editable ? (
             <SectionFieldRow key={field.id} slug={slug} kind={section.kind} field={field} />
           ) : (
             <div key={field.id} className="text-sm">
-              <span className="font-medium text-zinc-600">{field.key}: </span>
-              <span className="text-zinc-800">
+              <span className="font-medium text-white/70">{field.key}: </span>
+              <span className="text-white/90">
                 {typeof field.value === "string" ? field.value : JSON.stringify(field.value)}
               </span>
             </div>
@@ -383,8 +384,8 @@ function CuratedFieldForm({
   if (!editable) {
     return (
       <div className="flex flex-col gap-1.5 text-sm">
-        <span className="font-medium text-zinc-700">{item.label}</span>
-        <p className="whitespace-pre-wrap rounded-xl border border-beedero-border bg-zinc-50 px-3 py-2 text-beedero-black">
+        <span className="font-medium text-white/80">{item.label}</span>
+        <p className="whitespace-pre-wrap rounded-xl border border-beedero-border bg-white/5 px-3 py-2 text-beedero-white">
           {value || "—"}
         </p>
       </div>
@@ -396,14 +397,14 @@ function CuratedFieldForm({
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="kind" value={kind} />
       <input type="hidden" name="key" value={item.key} />
-      <label className="flex flex-col gap-1.5 text-sm font-medium text-zinc-700">
+      <label className="flex flex-col gap-1.5 text-sm font-medium text-white/80">
         {item.label}
         <textarea
           name="value"
           rows={item.rows ?? 3}
           placeholder={item.placeholder}
           defaultValue={value}
-          className="rounded-xl border border-beedero-border bg-white px-3 py-2 text-sm text-beedero-black outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+          className="rounded-xl border border-beedero-border bg-black px-3 py-2 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
         />
       </label>
       <div className="flex items-center gap-2">
@@ -447,20 +448,20 @@ function CuratedProfileSection({
   editable?: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-4 rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
+    <div className="flex flex-col gap-4 rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="font-extrabold text-zinc-900">{title}</h3>
+            <h3 className="font-extrabold text-beedero-white">{title}</h3>
             {optional && (
-              <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-500">
+              <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white/55">
                 Optional
               </span>
             )}
           </div>
-          {description && <p className="mt-1 text-sm text-zinc-500">{description}</p>}
+          {description && <p className="mt-1 text-sm text-white/55">{description}</p>}
         </div>
-        <span className="shrink-0 rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-500">
+        <span className="shrink-0 rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white/55">
           public
         </span>
       </div>
@@ -524,7 +525,7 @@ function CuratedLinkRow({
 
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="w-24 shrink-0 font-medium text-zinc-600">{label}</span>
+      <span className="w-24 shrink-0 font-medium text-white/70">{label}</span>
       <form action={saveAction} className="flex flex-1 items-center gap-2">
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="kind" value="links" />
@@ -533,11 +534,11 @@ function CuratedLinkRow({
           name="value"
           placeholder={placeholder}
           defaultValue={typeof field?.value === "string" ? field.value : ""}
-          className="flex-1 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+          className="flex-1 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
         />
         <button
           disabled={savePending}
-          className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium hover:bg-beedero-yellow disabled:opacity-50"
+          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-xs font-medium text-beedero-white hover:bg-beedero-yellow hover:text-beedero-black disabled:opacity-50"
         >
           {savePending ? "Saving..." : "Save"}
         </button>
@@ -567,7 +568,7 @@ function CustomLinkRow({ slug, field }: { slug: string; field: SectionField }) {
 
   return (
     <div className="flex items-center gap-2 text-sm">
-      <span className="w-28 shrink-0 truncate text-zinc-500">{field.key}</span>
+      <span className="w-28 shrink-0 truncate text-white/55">{field.key}</span>
       <form action={saveAction} className="flex flex-1 items-center gap-2">
         <input type="hidden" name="slug" value={slug} />
         <input type="hidden" name="kind" value="links" />
@@ -575,11 +576,11 @@ function CustomLinkRow({ slug, field }: { slug: string; field: SectionField }) {
         <input
           name="value"
           defaultValue={typeof field.value === "string" ? field.value : JSON.stringify(field.value)}
-          className="flex-1 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+          className="flex-1 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
         />
         <button
           disabled={savePending}
-          className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium hover:bg-beedero-yellow disabled:opacity-50"
+          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-xs font-medium text-beedero-white hover:bg-beedero-yellow hover:text-beedero-black disabled:opacity-50"
         >
           {savePending ? "Saving..." : "Save"}
         </button>
@@ -614,9 +615,9 @@ function AddCustomLinkForm({ slug }: { slug: string }) {
         name="key"
         placeholder="label, e.g. crunchbase"
         required
-        className="w-32 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+        className="w-32 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
       />
-      <input name="value" placeholder="url" required className="flex-1 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60" />
+      <input name="value" placeholder="url" required className="flex-1 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60" />
       <button
         disabled={pending}
         className="rounded-lg bg-beedero-yellow px-3 py-1.5 text-xs font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white disabled:opacity-50"
@@ -642,9 +643,9 @@ function LinksTab({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
-        <h3 className="font-extrabold text-zinc-900">Website &amp; social media</h3>
-        <p className="mt-1 text-sm text-zinc-500">
+      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
+        <h3 className="font-extrabold text-beedero-white">Website &amp; social media</h3>
+        <p className="mt-1 text-sm text-white/55">
           Shown on your public profile so investors and partners can find you.
         </p>
         <div className="mt-4 flex flex-col gap-3">
@@ -654,8 +655,8 @@ function LinksTab({
               const value = typeof field?.value === "string" ? field.value : "";
               return (
                 <div key={key} className="flex items-center gap-2 text-sm">
-                  <span className="w-24 shrink-0 font-medium text-zinc-600">{label}</span>
-                  <span className="min-w-0 flex-1 truncate text-zinc-800">{value || "—"}</span>
+                  <span className="w-24 shrink-0 font-medium text-white/70">{label}</span>
+                  <span className="min-w-0 flex-1 truncate text-white/90">{value || "—"}</span>
                 </div>
               );
             }
@@ -673,17 +674,17 @@ function LinksTab({
         </div>
       </div>
 
-      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
-        <h3 className="font-extrabold text-zinc-900">Other links</h3>
+      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
+        <h3 className="font-extrabold text-beedero-white">Other links</h3>
         <div className="mt-3 flex flex-col gap-2">
-          {customFields.length === 0 && <p className="text-sm text-subtle">No custom links yet.</p>}
+          {customFields.length === 0 && <p className="text-sm text-white/50">No custom links yet.</p>}
           {customFields.map((field) =>
             editable ? (
               <CustomLinkRow key={field.id} slug={slug} field={field} />
             ) : (
               <div key={field.id} className="flex items-center gap-2 text-sm">
-                <span className="w-24 shrink-0 font-medium text-zinc-600">{field.key}</span>
-                <span className="min-w-0 flex-1 truncate text-zinc-800">
+                <span className="w-24 shrink-0 font-medium text-white/70">{field.key}</span>
+                <span className="min-w-0 flex-1 truncate text-white/90">
                   {typeof field.value === "string" ? field.value : "—"}
                 </span>
               </div>
@@ -707,14 +708,14 @@ function PublicProfileShareCard({ slug, members }: { slug: string; members: Memb
   }
 
   return (
-    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-6 shadow-sm">
-      <h3 className="font-extrabold text-zinc-900">Public profile</h3>
-      <p className="mt-1 text-sm text-zinc-500">
+    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-6 shadow-sm">
+      <h3 className="font-extrabold text-beedero-white">Public profile</h3>
+      <p className="mt-1 text-sm text-white/55">
         Share your organization&apos;s public page with investors and partners.
       </p>
       {members.length > 0 && (
-        <div className="mt-4 rounded-xl border border-beedero-border bg-zinc-50/80 p-4">
-          <p className="text-xs font-bold uppercase tracking-wide text-zinc-500">Team on public page</p>
+        <div className="mt-4 rounded-xl border border-beedero-border bg-white/5 p-4">
+          <p className="text-xs font-bold uppercase tracking-wide text-white/55">Team on public page</p>
           <ul className="mt-3 flex flex-col gap-2">
             {members.map((member) => (
               <li key={member.id}>
@@ -727,11 +728,11 @@ function PublicProfileShareCard({ slug, members }: { slug: string; members: Memb
                   >
                     <TeamMemberAvatar name={member.full_name} profilePicture={member.profile_picture} />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-beedero-black underline decoration-beedero-yellow decoration-2 underline-offset-2">
+                      <span className="block truncate text-sm font-semibold text-beedero-white underline decoration-beedero-yellow decoration-2 underline-offset-2">
                         {member.full_name}
                       </span>
                       {(member.title || member.handle) && (
-                        <span className="block truncate text-xs text-zinc-500">
+                        <span className="block truncate text-xs text-white/55">
                           {member.title || formatAtHandle(member.handle)}
                         </span>
                       )}
@@ -741,9 +742,9 @@ function PublicProfileShareCard({ slug, members }: { slug: string; members: Memb
                   <div className="flex items-center gap-2.5 px-1 py-1">
                     <TeamMemberAvatar name={member.full_name} profilePicture={member.profile_picture} />
                     <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold text-zinc-800">{member.full_name}</span>
+                      <span className="block truncate text-sm font-semibold text-white/90">{member.full_name}</span>
                       {member.title && (
-                        <span className="block truncate text-xs text-zinc-500">{member.title}</span>
+                        <span className="block truncate text-xs text-white/55">{member.title}</span>
                       )}
                     </span>
                   </div>
@@ -760,13 +761,13 @@ function PublicProfileShareCard({ slug, members }: { slug: string; members: Memb
           className="mx-auto shrink-0 rounded-lg border border-beedero-border bg-white p-2 sm:mx-0"
         />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
-          <div className="rounded-xl border border-beedero-border bg-zinc-50 px-3 py-2.5">
-            <p className="text-xs font-medium text-zinc-500">Public URL</p>
+          <div className="rounded-xl border border-beedero-border bg-white/5 px-3 py-2.5">
+            <p className="text-xs font-medium text-white/55">Public URL</p>
             <a
               href={publicUrl}
               target="_blank"
               rel="noreferrer"
-              className="mt-0.5 block truncate text-sm font-semibold text-beedero-black underline decoration-beedero-yellow decoration-2 underline-offset-4"
+              className="mt-0.5 block truncate text-sm font-semibold text-beedero-white underline decoration-beedero-yellow decoration-2 underline-offset-4"
             >
               {publicUrl.replace(/^https?:\/\//, "")}
             </a>
@@ -783,7 +784,7 @@ function PublicProfileShareCard({ slug, members }: { slug: string; members: Memb
               href={publicUrl}
               target="_blank"
               rel="noreferrer"
-              className="rounded-lg border border-beedero-border px-3 py-1.5 text-xs font-semibold text-beedero-black hover:bg-beedero-yellow"
+              className="rounded-lg border border-beedero-border bg-black px-3 py-1.5 text-xs font-semibold text-beedero-white hover:bg-beedero-yellow hover:text-beedero-black"
             >
               Open profile
             </a>
@@ -798,22 +799,22 @@ function PublicPageShare({ slug }: { slug: string }) {
   const publicUrl = `${SITE_URL}/o/${slug}`;
 
   return (
-    <div className="flex flex-col gap-3 rounded-xl border-2 border-beedero-border bg-zinc-50 p-3 lg:self-start">
+    <div className="flex flex-col gap-3 rounded-xl border-2 border-beedero-border bg-white/5 p-3 lg:self-start">
       <QRCodeSVG value={publicUrl} size={72} className="mx-auto shrink-0 rounded-md bg-white p-1 lg:mx-0" />
       <div className="flex min-w-0 flex-col gap-1">
-        <p className="text-xs font-medium text-zinc-500">Public page</p>
+        <p className="text-xs font-medium text-white/55">Public page</p>
         <a
           href={publicUrl}
           target="_blank"
           rel="noreferrer"
-          className="truncate text-sm font-semibold text-beedero-black underline"
+          className="truncate text-sm font-semibold text-beedero-white underline"
         >
           {publicUrl.replace(/^https?:\/\//, "")}
         </a>
         <button
           type="button"
           onClick={() => navigator.clipboard.writeText(publicUrl)}
-          className="self-start text-xs font-semibold text-zinc-500 hover:text-beedero-black"
+          className="self-start text-xs font-semibold text-white/55 hover:text-beedero-white"
         >
           Copy link
         </button>
@@ -846,13 +847,13 @@ function deltaTrendClass(value: number) {
 function TeamOnBeederoPanel({ confirmed, awaiting }: { confirmed: number; awaiting: number }) {
   if (confirmed === 0 && awaiting === 0) return null;
   return (
-    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-6 shadow-sm">
-      <p className="text-sm font-extrabold text-zinc-900">
+    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-6 shadow-sm">
+      <p className="text-sm font-extrabold text-beedero-white">
         {confirmed === 0
           ? "Nobody has confirmed a role here yet"
           : `${confirmed} ${confirmed === 1 ? "person has" : "people have"} confirmed a role with your organisation`}
       </p>
-      <p className="mt-1.5 text-sm text-zinc-600">
+      <p className="mt-1.5 text-sm text-white/70">
         {awaiting > 0
           ? `${awaiting} more ${awaiting === 1 ? "hasn't" : "haven't"} answered yet. A role the person confirms themselves counts for more than one you type in — it's their word, not yours.`
           : "A role the person confirms themselves counts for more than one you type in. Invite the rest of the team from the Affiliations tab."}
@@ -883,10 +884,10 @@ function OverviewTab({
   return (
     <div className="flex flex-col gap-4">
       {onboarding.status === "live" && (
-        <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-beedero-border bg-beedero-white p-6 shadow-sm">
+        <div className="flex flex-wrap items-center gap-4 rounded-2xl border-2 border-beedero-border bg-beedero-black p-6 shadow-sm">
           <div className="min-w-0 flex-1">
-            <h3 className="font-extrabold text-zinc-900">Your public page</h3>
-            <p className="mt-1 text-sm text-zinc-500">Share it anywhere — it works for people without an account.</p>
+            <h3 className="font-extrabold text-beedero-white">Your public page</h3>
+            <p className="mt-1 text-sm text-white/55">Share it anywhere — it works for people without an account.</p>
           </div>
           <PublicPageShare slug={slug} />
         </div>
@@ -907,19 +908,19 @@ function InsightsTab({
     <div className="flex flex-col gap-4">
       {presence && <PresenceSignalsPanel presence={presence} />}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-zinc-500">Followers</p>
-          <p className="mt-2 text-3xl font-semibold text-zinc-900">{stats.followers_count}</p>
+        <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-6 shadow-sm">
+          <p className="text-sm font-medium text-white/55">Followers</p>
+          <p className="mt-2 text-3xl font-semibold text-beedero-white">{stats.followers_count}</p>
           {typeof stats.new_followers === "number" && (
             <p className={`mt-1 text-xs font-semibold ${deltaTrendClass(stats.new_followers)}`}>
               +{stats.new_followers} in the last {stats.range_days ?? 7} days
             </p>
           )}
         </div>
-        <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-6 shadow-sm">
-          <p className="text-sm font-medium text-zinc-500">Profile visitors</p>
-          <p className="mt-2 text-3xl font-semibold text-zinc-900">{stats.visitors_count}</p>
-          <p className="mt-1 text-xs text-subtle">
+        <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-6 shadow-sm">
+          <p className="text-sm font-medium text-white/55">Profile visitors</p>
+          <p className="mt-2 text-3xl font-semibold text-beedero-white">{stats.visitors_count}</p>
+          <p className="mt-1 text-xs text-white/50">
             Distinct people outside your organization who viewed this profile.
           </p>
           {typeof stats.profile_views === "number" && (
@@ -946,9 +947,9 @@ function PostCard({
   const [error, formAction, pending] = useActionState(deleteActivityAction, null);
   useActionToast(error, pending, { successMessage: "Post deleted." });
   return (
-    <article className="flex flex-col gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
+    <article className="flex flex-col gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <span className="rounded-full bg-zinc-100 px-2.5 py-1 text-xs font-medium text-zinc-500">
+        <span className="rounded-full bg-white/10 px-2.5 py-1 text-xs font-medium text-white/55">
           {SECTION_LABELS[activity.kind] ?? activity.kind}
         </span>
         {canEdit && (
@@ -973,14 +974,14 @@ function PostCard({
         // eslint-disable-next-line @next/next/no-img-element
         <img loading="lazy" src={value.image} alt="" className="max-h-72 w-full rounded-xl object-cover" />
       )}
-      <h3 className="text-lg font-extrabold text-zinc-900">{value.title ?? "Update"}</h3>
-      {value.body && <p className="text-sm leading-6 text-zinc-600">{value.body}</p>}
+      <h3 className="text-lg font-extrabold text-beedero-white">{value.title ?? "Update"}</h3>
+      {value.body && <p className="text-sm leading-6 text-white/70">{value.body}</p>}
       {activity.kind === "events" && value.occurred_at && value.ends_at ? (
-        <p className="text-xs text-subtle">
+        <p className="text-xs text-white/50">
           {formatDateTime(value.occurred_at)} – {formatDateTime(value.ends_at)}
         </p>
       ) : (
-        value.occurred_at && <p className="text-xs text-subtle">{formatDate(value.occurred_at)}</p>
+        value.occurred_at && <p className="text-xs text-white/50">{formatDate(value.occurred_at)}</p>
       )}
     </article>
   );
@@ -1011,12 +1012,12 @@ function ActivityTab({
           suggestedBody={suggestedBody}
         />
       ) : (
-        <p className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-4 text-sm text-zinc-500">
+        <p className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-4 text-sm text-white/55">
           Choose a plan to post updates.
         </p>
       )}
       {activities.length === 0 && (
-        <p className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-4 text-sm text-zinc-500">
+        <p className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-4 text-sm text-white/55">
           No posts yet
           {canEdit ? ". Share an update above to show investors you&apos;re active." : "."}
         </p>
@@ -1036,7 +1037,7 @@ function TeamMemberAvatar({ name, profilePicture }: { name: string; profilePictu
     );
   }
   return (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-zinc-100 text-xs font-semibold text-zinc-500">
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-semibold text-white/55">
       {name.charAt(0).toUpperCase()}
     </span>
   );
@@ -1051,7 +1052,7 @@ function MemberSkills({ slug, member, canManage }: { slug: string; member: Membe
       {skills.map((skill) => (
         <span
           key={skill.id}
-          className="inline-flex items-center gap-1.5 rounded-full border border-beedero-border bg-white px-2 py-0.5 text-[11px] font-medium text-zinc-600"
+          className="inline-flex items-center gap-1.5 rounded-full border border-beedero-border bg-black px-2 py-0.5 text-[11px] font-medium text-white/70"
         >
           {skill.skill}
           {skill.status === "org_confirmed" ? (
@@ -1063,7 +1064,7 @@ function MemberSkills({ slug, member, canManage }: { slug: string; member: Membe
               <input type="hidden" name="skill_id" value={skill.id} />
               <button
                 type="submit"
-                className="text-[10px] font-bold text-beedero-black underline underline-offset-2 hover:text-beedero-black/70"
+                className="text-[10px] font-bold text-beedero-yellow underline underline-offset-2 hover:text-beedero-white"
               >
                 Confirm
               </button>
@@ -1077,9 +1078,9 @@ function MemberSkills({ slug, member, canManage }: { slug: string; member: Membe
 
 function TeamSection({ slug, members, canManage }: { slug: string; members: Member[]; canManage: boolean }) {
   return (
-    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
-      <h3 className="font-extrabold text-zinc-900">Team</h3>
-      <p className="mt-1 text-sm text-zinc-500">
+    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
+      <h3 className="font-extrabold text-beedero-white">Team</h3>
+      <p className="mt-1 text-sm text-white/55">
         {canManage
           ? "Set each person’s role on the team — e.g. CEO, Designer, Advisor."
           : "People who belong to this organization."}
@@ -1107,7 +1108,7 @@ function MemberRow({ slug, member, canManage }: { slug: string; member: Member; 
       className={`flex flex-col gap-2 rounded-xl border px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between ${
         pendingDetails
           ? "border-beedero-yellow/60 bg-beedero-yellow/10"
-          : "border-beedero-border bg-zinc-50/80"
+          : "border-beedero-border bg-white/5"
       }`}
     >
       <div className="flex min-w-0 items-center gap-2.5">
@@ -1118,14 +1119,14 @@ function MemberRow({ slug, member, canManage }: { slug: string; member: Member; 
               href={`/p/${member.handle}`}
               target="_blank"
               rel="noreferrer"
-              className="truncate font-medium text-beedero-black underline decoration-beedero-yellow decoration-2 underline-offset-2 hover:text-beedero-black/80"
+              className="truncate font-medium text-beedero-white underline decoration-beedero-yellow decoration-2 underline-offset-2 hover:text-beedero-white/80"
             >
               {member.full_name}
             </Link>
           ) : (
-            <p className="truncate font-medium text-zinc-900">{member.full_name}</p>
+            <p className="truncate font-medium text-beedero-white">{member.full_name}</p>
           )}
-          <p className="text-[11px] font-medium uppercase tracking-wide text-subtle">
+          <p className="text-[11px] font-medium uppercase tracking-wide text-white/50">
             {membershipAccessLabel(member.role)}
             {pendingDetails ? " · Details pending confirmation" : ""}
           </p>
@@ -1155,7 +1156,7 @@ function MemberRow({ slug, member, canManage }: { slug: string; member: Member; 
               defaultValue={member.title ?? ""}
               placeholder="Role on the team"
               onBlur={(event) => event.currentTarget.form?.requestSubmit()}
-              className="w-full rounded-lg border border-beedero-border bg-white px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+              className="w-full rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
             />
           </form>
           <form
@@ -1175,7 +1176,7 @@ function MemberRow({ slug, member, canManage }: { slug: string; member: Member; 
           </form>
         </div>
       ) : (
-        <span className="text-sm text-zinc-600">{member.title || "Team member"}</span>
+        <span className="text-sm text-white/70">{member.title || "Team member"}</span>
       )}
     </div>
   );
@@ -1183,25 +1184,25 @@ function MemberRow({ slug, member, canManage }: { slug: string; member: Member; 
 
 function InvitesSection({ slug, invites }: { slug: string; invites: Invite[] }) {
   return (
-    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
-      <h3 className="font-extrabold text-zinc-900">Invite links</h3>
-      <p className="mt-1 text-sm text-zinc-500">Share a link to let someone join your team directly.</p>
+    <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
+      <h3 className="font-extrabold text-beedero-white">Invite links</h3>
+      <p className="mt-1 text-sm text-white/55">Share a link to let someone join your team directly.</p>
       <div className="mt-3 flex flex-col gap-2">
-        {invites.length === 0 && <p className="text-sm text-subtle">No active invite links.</p>}
+        {invites.length === 0 && <p className="text-sm text-white/50">No active invite links.</p>}
         {invites.map((invite) => (
           <div
             key={invite.id}
-            className="flex flex-col gap-2 rounded-xl border border-beedero-border bg-zinc-50 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between"
+            className="flex flex-col gap-2 rounded-xl border border-beedero-border bg-white/5 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between"
           >
             <div className="min-w-0">
-              <p className="truncate font-mono text-xs text-zinc-600">/invite/{invite.token}</p>
-              <p className="text-xs text-subtle">{invite.role} · single use</p>
+              <p className="truncate font-mono text-xs text-white/70">/invite/{invite.token}</p>
+              <p className="text-xs text-white/50">{invite.role} · single use</p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
                 onClick={() => navigator.clipboard.writeText(`${window.location.origin}/invite/${invite.token}`)}
-                className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-xs font-medium hover:bg-beedero-yellow"
+                className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-xs font-medium text-beedero-white hover:bg-beedero-yellow hover:text-beedero-black"
               >
                 Copy link
               </button>
@@ -1221,7 +1222,7 @@ function InvitesSection({ slug, invites }: { slug: string; invites: Invite[] }) 
         className="mt-3 flex items-center gap-2 border-t border-dashed border-beedero-border pt-3"
       >
         <input type="hidden" name="slug" value={slug} />
-        <select name="role" className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60">
+        <select name="role" className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60">
           {ROLE_OPTIONS.map((r) => (
             <option key={r} value={r}>
               {r}
@@ -1251,14 +1252,14 @@ function ProfileAdminSection({
     <>
       <TeamSection slug={slug} members={members} canManage={canManage} />
       {canManage && <InvitesSection slug={slug} invites={invites} />}
-      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
-        <h3 className="font-extrabold text-zinc-900">Access</h3>
-        <p className="mt-1 text-sm text-zinc-500">
+      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
+        <h3 className="font-extrabold text-beedero-white">Access</h3>
+        <p className="mt-1 text-sm text-white/55">
           Grant restricted or private sections to specific people, organizations, or roles.
         </p>
         <Link
           href={`/dashboard/${slug}/access`}
-          className="mt-3 inline-flex text-sm font-semibold text-beedero-black underline decoration-beedero-yellow decoration-2 underline-offset-4"
+          className="mt-3 inline-flex text-sm font-semibold text-beedero-white underline decoration-beedero-yellow decoration-2 underline-offset-4"
         >
           Manage granted access
         </Link>
@@ -1271,7 +1272,90 @@ const ROUND_STAGE_LABELS: Record<string, string> = {
   pre_seed: "Pre-seed",
   seed: "Seed",
   series_a: "Series A",
+  loan: "Loan",
 };
+
+function formatInterestRate(rate: string | number | null, negotiable: boolean) {
+  if (rate == null || rate === "") return "—";
+  const label = `${Number(rate)}%`;
+  return negotiable ? `${label} · negotiable` : label;
+}
+
+function OpenRoundForm({ slug, kind }: { slug: string; kind: OrgKind }) {
+  const startup = kind === "startup";
+  const [stage, setStage] = useState(ROUND_STAGES[kind][0]?.value ?? "pre_seed");
+  const loan = stage === "loan";
+
+  return (
+    <form action={openRoundAction} className="mt-4 flex flex-wrap items-end gap-2">
+      <input type="hidden" name="slug" value={slug} />
+      <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
+        Stage
+        <select
+          name="stage"
+          value={stage}
+          onChange={(event) => setStage(event.target.value)}
+          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+        >
+          {ROUND_STAGES[kind].map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      {!startup && !loan && (
+        <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
+          Valuation
+          <input
+            name="valuation"
+            type="number"
+            placeholder="Valuation"
+            className="w-32 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+          />
+        </label>
+      )}
+      <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
+        Ask
+        <input
+          name="ask_amount"
+          type="number"
+          placeholder="Ask"
+          required={loan}
+          min={loan ? 1 : undefined}
+          className="w-32 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+        />
+      </label>
+      {loan && (
+        <>
+          <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
+            Interest rate
+            <input
+              name="interest_rate"
+              type="number"
+              placeholder="%"
+              required
+              min={0.01}
+              step={0.01}
+              className="w-28 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+            />
+          </label>
+          <label className="flex items-center gap-2 pb-1.5 text-sm font-medium text-white/80">
+            <input
+              type="checkbox"
+              name="interest_negotiable"
+              className="size-4 rounded border-beedero-border"
+            />
+            Negotiable
+          </label>
+        </>
+      )}
+      <button className="rounded-xl bg-beedero-yellow px-4 py-2 text-sm font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white">
+        Open round
+      </button>
+    </form>
+  );
+}
 
 function FundraisingTab({
   slug,
@@ -1290,63 +1374,47 @@ function FundraisingTab({
   roundHistory: FundraiseRound[];
   canEdit?: boolean;
 }) {
-  // A startup raises pre-seed, without a valuation (backend orgs/kinds.py).
+  // A startup raises pre-seed or a loan, without a valuation (backend orgs/kinds.py).
   const startup = kind === "startup";
+  const roundOpen = isFundraising || openToLoan;
+  const openRound = roundHistory.find((round) => round.is_open);
   return (
     <div className="flex flex-col gap-4">
-      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
-        <h3 className="font-extrabold text-zinc-900">Open to a loan</h3>
-        <p className="mt-1 text-sm text-zinc-500">
-          A public signal only. The loan itself is arranged outside Beedero — we don&apos;t store
-          the amount, the term, or who lends.
-        </p>
-        {canEdit ? (
-          <form action={setOpenToLoanAction} className="mt-4 flex flex-wrap items-center gap-3">
-            <input type="hidden" name="slug" value={slug} />
-            <label className="flex items-center gap-2 text-sm font-medium text-zinc-700">
-              <input
-                type="checkbox"
-                name="open_to_loan"
-                defaultChecked={openToLoan}
-                className="size-4 rounded border-beedero-border"
-              />
-              Open to a loan
-            </label>
-            <button className="rounded-xl bg-beedero-yellow px-4 py-2 text-sm font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white">
-              Save
-            </button>
-          </form>
-        ) : (
-          <p className="mt-3 text-sm text-zinc-600">
-            {openToLoan ? "This organisation is open to a loan." : "Not open to a loan right now."}
-          </p>
-        )}
-      </div>
-
-      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
+      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="font-extrabold text-zinc-900">Fundraising round</h3>
-            <p className="mt-1 text-sm text-zinc-500">
-              {isFundraising ? "A round is currently open." : "No round is open right now."}
+            <h3 className="font-extrabold text-beedero-white">Fundraising round</h3>
+            <p className="mt-1 text-sm text-white/55">
+              {openToLoan
+                ? "A loan is currently open."
+                : isFundraising
+                  ? "A round is currently open."
+                  : "No round is open right now."}
             </p>
+            {openRound?.stage === "loan" && (
+              <p className="mt-1 text-xs text-white/55">
+                Ask {formatCurrency(openRound.ask_amount)} · interest{" "}
+                {formatInterestRate(openRound.interest_rate, openRound.interest_negotiable)}
+              </p>
+            )}
             {startup && (
-              <p className="mt-1 text-xs text-zinc-500">
-                Startups raise pre-seed, with the ask and the use of funds. A valuation, Seed and Series A
-                rounds, and investments recorded on your page open once you&apos;re a company.
+              <p className="mt-1 text-xs text-white/55">
+                Startups raise pre-seed or a loan, with the ask. A loan also needs an interest rate
+                and whether that rate is negotiable. A valuation, Seed and Series A rounds, and
+                investments recorded on your page open once you&apos;re a company.
               </p>
             )}
           </div>
-          {canEdit && isFundraising && (
+          {canEdit && roundOpen && (
             <form action={closeRoundAction} className="flex items-end gap-2">
               <input type="hidden" name="slug" value={slug} />
-              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
+              <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
                 Raised
                 <input
                   name="raised_amount"
                   type="number"
                   placeholder="Raised amount"
-                  className="w-32 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+                  className="w-32 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
                 />
               </label>
               <button className="rounded-xl border border-red-300 px-4 py-2 text-sm font-medium text-danger-strong hover:bg-danger-surface">
@@ -1355,51 +1423,14 @@ function FundraisingTab({
             </form>
           )}
         </div>
-        {canEdit && !isFundraising && (
-          <form action={openRoundAction} className="mt-4 flex flex-wrap items-end gap-2">
-            <input type="hidden" name="slug" value={slug} />
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
-              Stage
-              <select name="stage" className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60">
-                {ROUND_STAGES[kind].map((stage) => (
-                  <option key={stage.value} value={stage.value}>
-                    {stage.label}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {!startup && (
-              <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
-                Valuation
-                <input
-                  name="valuation"
-                  type="number"
-                  placeholder="Valuation"
-                  className="w-32 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
-                />
-              </label>
-            )}
-            <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
-              Ask
-              <input
-                name="ask_amount"
-                type="number"
-                placeholder="Ask"
-                className="w-32 rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
-              />
-            </label>
-            <button className="rounded-xl bg-beedero-yellow px-4 py-2 text-sm font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white">
-              Open round
-            </button>
-          </form>
-        )}
+        {canEdit && !roundOpen && <OpenRoundForm slug={slug} kind={kind} />}
       </div>
 
-      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
-        <h3 className="font-extrabold text-zinc-900">Round history</h3>
+      <div className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
+        <h3 className="font-extrabold text-beedero-white">Round history</h3>
         {roundHistory.length === 0 ? (
-          <p className="mt-2 text-sm text-zinc-500">
-            {isFundraising
+          <p className="mt-2 text-sm text-white/55">
+            {roundOpen
               ? "No closed rounds yet."
               : "No rounds opened yet. Use the form above when you're ready to raise."}
           </p>
@@ -1407,11 +1438,12 @@ function FundraisingTab({
           <div className="mt-3 overflow-x-auto">
             <table className="w-full min-w-[560px] text-left text-sm">
               <thead>
-                <tr className="border-b border-beedero-border text-xs font-medium uppercase tracking-wide text-zinc-500">
+                <tr className="border-b border-beedero-border text-xs font-medium uppercase tracking-wide text-white/55">
                   <th className="py-2 pr-4">Stage</th>
                   <th className="py-2 pr-4">Opened</th>
                   <th className="py-2 pr-4">Closed</th>
                   <th className="py-2 pr-4">Ask</th>
+                  <th className="py-2 pr-4">Interest</th>
                   <th className="py-2 pr-4">Raised</th>
                 </tr>
               </thead>
@@ -1429,6 +1461,11 @@ function FundraisingTab({
                     <td className="py-2 pr-4">{formatDate(round.opened_at)}</td>
                     <td className="py-2 pr-4">{formatDate(round.closed_at)}</td>
                     <td className="py-2 pr-4">{formatCurrency(round.ask_amount)}</td>
+                    <td className="py-2 pr-4">
+                      {round.stage === "loan"
+                        ? formatInterestRate(round.interest_rate, round.interest_negotiable)
+                        : "—"}
+                    </td>
                     <td className="py-2 pr-4">{formatCurrency(round.raised_amount)}</td>
                   </tr>
                 ))}
@@ -1439,7 +1476,7 @@ function FundraisingTab({
       </div>
 
       {fundraiseSections.length === 0 && (
-        <p className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-4 text-sm text-zinc-500">
+        <p className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-4 text-sm text-white/55">
           No fundraise sections yet.
         </p>
       )}
@@ -1460,15 +1497,15 @@ function OrgBasicsForm({ org, canManage }: { org: OrgBasics; canManage: boolean 
   return (
     <form
       action={formAction}
-      className="grid gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm sm:grid-cols-2"
+      className="grid gap-3 rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm sm:grid-cols-2"
     >
       <input type="hidden" name="slug" value={org.slug} />
       <div className="sm:col-span-2">
-        <h3 className="font-extrabold text-zinc-900">Company details</h3>
-        <p className="mt-1 text-sm font-semibold text-zinc-600">@{org.slug}</p>
-        <p className="mt-1 text-sm text-zinc-500">Required to publish your organization profile.</p>
+        <h3 className="font-extrabold text-beedero-white">Company details</h3>
+        <p className="mt-1 text-sm font-semibold text-white/70">@{org.slug}</p>
+        <p className="mt-1 text-sm text-white/55">Required to publish your organization profile.</p>
       </div>
-      <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 sm:col-span-2">
+      <label className="flex flex-col gap-1 text-xs font-medium text-white/70 sm:col-span-2">
         One-liner
         <input
           name="one_liner"
@@ -1476,20 +1513,20 @@ function OrgBasicsForm({ org, canManage }: { org: OrgBasics; canManage: boolean 
           maxLength={140}
           required
           disabled={!canManage}
-          className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60 disabled:bg-zinc-50"
+          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60 disabled:bg-white/5"
         />
       </label>
-      <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 sm:col-span-2">
+      <label className="flex flex-col gap-1 text-xs font-medium text-white/70 sm:col-span-2">
         <span>
           Stage{" "}
-          <span className="font-normal text-subtle">— how far along is your company?</span>
+          <span className="font-normal text-white/50">— how far along is your company?</span>
         </span>
         <select
           name="stage"
           defaultValue={org.stage}
           required
           disabled={!canManage}
-          className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60 disabled:bg-zinc-50"
+          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60 disabled:bg-white/5"
         >
           <option value="" disabled>
             Choose your stage
@@ -1501,14 +1538,14 @@ function OrgBasicsForm({ org, canManage }: { org: OrgBasics; canManage: boolean 
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600">
+      <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
         Sector
         <select
           name="sector"
           defaultValue={org.sector}
           required
           disabled={!canManage}
-          className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60 disabled:bg-zinc-50"
+          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60 disabled:bg-white/5"
         >
           <option value="" disabled>
             Select sector
@@ -1520,17 +1557,17 @@ function OrgBasicsForm({ org, canManage }: { org: OrgBasics; canManage: boolean 
           ))}
         </select>
       </label>
-      <label className="flex flex-col gap-1 text-xs font-medium text-zinc-600 sm:col-span-2">
+      <label className="flex flex-col gap-1 text-xs font-medium text-white/70 sm:col-span-2">
         <span>
           {GEO_FIELD_LABEL}{" "}
-          <span className="font-normal text-subtle">— where your HQ and main team are</span>
+          <span className="font-normal text-white/50">— where your HQ and main team are</span>
         </span>
         <select
           name="geo"
           defaultValue={org.geo}
           required
           disabled={!canManage}
-          className="rounded-lg border border-beedero-border px-2.5 py-1.5 text-sm outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60 disabled:bg-zinc-50"
+          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60 disabled:bg-white/5"
         >
           <option value="" disabled>
             Choose where you&apos;re based
@@ -1541,13 +1578,13 @@ function OrgBasicsForm({ org, canManage }: { org: OrgBasics; canManage: boolean 
             </option>
           ))}
         </select>
-        <span className="font-normal leading-relaxed text-subtle">{GEO_FIELD_HELP}</span>
+        <span className="font-normal leading-relaxed text-white/50">{GEO_FIELD_HELP}</span>
       </label>
       {canManage && (
         <div className="flex items-center gap-3 sm:col-span-2">
           <button
             disabled={pending}
-            className="self-start rounded-lg border border-beedero-border px-3 py-1.5 text-xs font-medium hover:bg-beedero-yellow disabled:opacity-50"
+            className="self-start rounded-lg border border-beedero-border bg-black px-3 py-1.5 text-xs font-medium text-beedero-white hover:bg-beedero-yellow hover:text-beedero-black disabled:opacity-50"
           >
             {pending ? "Saving..." : "Save"}
           </button>
@@ -1628,7 +1665,7 @@ function CalendarTab({
           compactCreateButton
         />
       ) : (
-        <p className="rounded-2xl border-2 border-beedero-border bg-beedero-white p-4 text-sm text-zinc-500">
+        <p className="rounded-2xl border-2 border-beedero-border bg-beedero-black p-4 text-sm text-white/55">
           Choose a plan to create events.
         </p>
       )}
@@ -1757,11 +1794,11 @@ export function OrgTabs({
         <div className="flex flex-col gap-4">
           {/* Its own card: the logo uploader is a form of its own, so it cannot
               be nested inside the company-details form. */}
-          <div className="flex items-center gap-4 rounded-2xl border-2 border-beedero-border bg-beedero-white p-5 shadow-sm">
+          <div className="flex items-center gap-4 rounded-2xl border-2 border-beedero-border bg-beedero-black p-5 shadow-sm">
             <OrgLogoForm slug={org.slug} logo={org.logo} name={org.name} editable={canEdit} />
             <div>
-              <h3 className="font-extrabold text-zinc-900">Logo</h3>
-              <p className="mt-1 text-sm text-zinc-500">
+              <h3 className="font-extrabold text-beedero-white">Logo</h3>
+              <p className="mt-1 text-sm text-white/55">
                 {canEdit
                   ? "A square image works best — hover the logo to replace it."
                   : billing && !billing.has_access
@@ -1839,6 +1876,7 @@ export function OrgTabs({
         />
       )}
 
+      {/* Plan tab: current subscription, checkout and invoices. */}
       {active === "billing" && (
         <OrgBillingPanel name={org.name} slug={slug} billing={billing} canManage={canManage} />
       )}

@@ -302,6 +302,13 @@ def test_a_startup_raises_pre_seed_without_a_valuation(api, owner):
     assert response.status_code == 400 and "valuation" in response.json()
     response = api.post(
         f"/api/orgs/{org.slug}/rounds/",
+        {"stage": "loan", "ask_amount": 100, "interest_rate": "6.25", "interest_negotiable": False},
+        format="json",
+    )
+    assert response.status_code == 201
+    api.post(f"/api/orgs/{org.slug}/rounds/close/", {}, format="json")
+    response = api.post(
+        f"/api/orgs/{org.slug}/rounds/",
         {"stage": "pre_seed", "ask_amount": 100},
         format="json",
     )

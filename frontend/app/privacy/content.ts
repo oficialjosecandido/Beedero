@@ -39,7 +39,7 @@ We are the **data controller** for the personal data described in this policy, u
 
 ### 2.3 Credibility verification data
 
-**What:** when you request verification of your organisation — tax number (NIF), permanent commercial registry certificate access code, tax and social security clearance certificates, financial statements, identification of the Certified Accountant (name and OCC registration number), and traction data obtained through integrations you authorise (e.g. Stripe, in read-only mode).
+**What:** when you request verification of your organisation — tax number (NIF), the company documents you upload and your description of them, tax and social security clearance certificates, financial statements, identification of the Certified Accountant (name and OCC registration number), and traction data obtained through integrations you authorise (e.g. Stripe, in read-only mode). Company verification documents are analysed and then removed from our database once that analysis is finished.
 
 **Why:** verifying the identity, compliance and financial information of the organisation and awarding the corresponding credibility badges.
 

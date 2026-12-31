@@ -18,14 +18,14 @@ export const KIND_OPTIONS: readonly {
     label: "Startup",
     short: "Not incorporated yet",
     description: "A team building something, before the company exists.",
-    points: ["Find a co-founder", "Raise pre-seed", "Verified by Beedero, no documents"],
+    points: ["Find a co-founder", "Raise pre-seed or a loan", "Verified by Beedero, no documents"],
   },
   {
     value: "company",
     label: "Company",
     short: "Incorporated",
-    description: "A registered company, with a certidão permanente.",
-    points: ["Stock options in job posts", "Seed and Series A rounds", "Registry-confirmed on your ladder"],
+    description: "A registered company, confirmed from the documents you upload.",
+    points: ["Stock options in job posts", "Seed and Series A rounds", "Proof of existence on your ladder"],
   },
 ];
 
@@ -48,10 +48,14 @@ export function hiddenCompensation(kind: OrgKind): string[] {
 }
 
 export const ROUND_STAGES: Record<OrgKind, readonly { value: string; label: string }[]> = {
-  startup: [{ value: "pre_seed", label: "Pre-seed" }],
+  startup: [
+    { value: "pre_seed", label: "Pre-seed" },
+    { value: "loan", label: "Loan" },
+  ],
   company: [
     { value: "pre_seed", label: "Pre-seed" },
     { value: "seed", label: "Seed" },
     { value: "series_a", label: "Series A" },
+    { value: "loan", label: "Loan" },
   ],
 };

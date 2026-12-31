@@ -11,7 +11,8 @@ for both.
               (orgs/ladder.py)
   tools       co-founder roles are for startups; stock options, rounds past
               pre-seed (valuation, financials, data room, cap table) and
-              recorded investments need a company
+              recorded investments need a company. A loan is a round stage
+              for both kinds.
   changing    a startup becomes a company when its registry check is approved
               (credibility/services.py) or when an admin changes it in the
               Nexus. The team can't switch back on its own.
@@ -35,7 +36,7 @@ COMPANY = Organization.Kind.COMPANY
 STARTUP_ONLY_ENGAGEMENTS = frozenset({"cofounder"})
 COMPANY_ONLY_COMPENSATION = frozenset({"stock_options"})
 
-STARTUP_ROUND_STAGES = frozenset({"pre_seed"})
+STARTUP_ROUND_STAGES = frozenset({"pre_seed", "loan"})
 STARTUP_FUNDRAISE_KINDS = [SectionKind.ASK, SectionKind.USE_OF_FUNDS]
 
 COFOUNDER_FOR_STARTUPS = (
@@ -45,11 +46,12 @@ STOCK_OPTIONS_FOR_COMPANIES = (
     "Stock options need a company. A startup can offer equity instead."
 )
 ROUND_STAGE_FOR_STARTUPS = (
-    "Startups raise pre-seed. Seed and Series A rounds open once you're a company."
+    "Startups raise pre-seed or a loan. Seed and Series A rounds open once you're a company."
 )
 VALUATION_FOR_COMPANIES = (
     "A valuation needs a company. Add it once you're incorporated."
 )
+VALUATION_FOR_LOANS = "A loan has no valuation."
 INVESTMENTS_FOR_COMPANIES = "This startup isn't incorporated yet. Investments are recorded once it is a company."
 
 
@@ -77,12 +79,13 @@ def check_job(org, *, engagement_type=None, compensation_kinds=()) -> None:
 
 
 def check_round(org, data: dict) -> None:
-    if not is_startup(org):
-        return
     errors = {}
-    if data.get("stage") not in STARTUP_ROUND_STAGES:
+    stage = data.get("stage")
+    if is_startup(org) and stage not in STARTUP_ROUND_STAGES:
         errors["stage"] = [ROUND_STAGE_FOR_STARTUPS]
-    if data.get("valuation") not in (None, ""):
+    if stage == "loan" and data.get("valuation") not in (None, ""):
+        errors["valuation"] = [VALUATION_FOR_LOANS]
+    elif is_startup(org) and data.get("valuation") not in (None, ""):
         errors["valuation"] = [VALUATION_FOR_COMPANIES]
     if errors:
         raise ValidationError(errors)
