@@ -352,6 +352,7 @@ class FundraiseRound(models.Model):
         PRE_SEED = "pre_seed"
         SEED = "seed"
         SERIES_A = "series_a"
+        SAFE = "safe"
         LOAN = "loan"
 
     org = models.ForeignKey(Organization, on_delete=models.CASCADE, related_name="fundraise_rounds")

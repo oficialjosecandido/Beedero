@@ -1272,6 +1272,7 @@ const ROUND_STAGE_LABELS: Record<string, string> = {
   pre_seed: "Pre-seed",
   seed: "Seed",
   series_a: "Series A",
+  safe: "SAFE",
   loan: "Loan",
 };
 
@@ -1285,74 +1286,96 @@ function OpenRoundForm({ slug, kind }: { slug: string; kind: OrgKind }) {
   const startup = kind === "startup";
   const [stage, setStage] = useState(ROUND_STAGES[kind][0]?.value ?? "pre_seed");
   const loan = stage === "loan";
+  const safe = stage === "safe";
+  const needsValuation = !loan && (startup || safe);
+  const needsAsk = loan || safe || startup;
 
   return (
-    <form action={openRoundAction} className="mt-4 flex flex-wrap items-end gap-2">
+    <form action={openRoundAction} className="mt-4 flex flex-col gap-3">
       <input type="hidden" name="slug" value={slug} />
-      <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
-        Stage
-        <select
-          name="stage"
-          value={stage}
-          onChange={(event) => setStage(event.target.value)}
-          className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
-        >
-          {ROUND_STAGES[kind].map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      {!startup && !loan && (
+      <div className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
-          Valuation
+          Stage
+          <select
+            name="stage"
+            value={stage}
+            onChange={(event) => setStage(event.target.value)}
+            className="rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+          >
+            {ROUND_STAGES[kind].map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!loan && (
+          <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
+            {safe ? "Valuation cap" : "Valuation"}
+            <input
+              name="valuation"
+              type="number"
+              placeholder={safe ? "Valuation cap" : "Valuation"}
+              required={needsValuation}
+              min={needsValuation ? 1 : undefined}
+              className="w-32 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+            />
+          </label>
+        )}
+        <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
+          Ask
           <input
-            name="valuation"
+            name="ask_amount"
             type="number"
-            placeholder="Valuation"
+            placeholder="Ask"
+            required={needsAsk}
+            min={needsAsk ? 1 : undefined}
             className="w-32 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
           />
         </label>
+        {loan && (
+          <>
+            <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
+              Interest rate
+              <input
+                name="interest_rate"
+                type="number"
+                placeholder="%"
+                required
+                min={0.01}
+                step={0.01}
+                className="w-28 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+              />
+            </label>
+            <label className="flex items-center gap-2 pb-1.5 text-sm font-medium text-white/80">
+              <input
+                type="checkbox"
+                name="interest_negotiable"
+                className="size-4 rounded border-beedero-border"
+              />
+              Negotiable
+            </label>
+          </>
+        )}
+        <button className="rounded-xl bg-beedero-yellow px-4 py-2 text-sm font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white">
+          Open round
+        </button>
+      </div>
+      {safe && (
+        <p className="text-xs text-white/55">
+          A SAFE lets investors fund the startup now for shares later. It converts at the next
+          priced round, at most at this valuation cap. Ownership sold is the ask divided by the cap.
+        </p>
       )}
       <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
-        Ask
-        <input
-          name="ask_amount"
-          type="number"
-          placeholder="Ask"
-          required={loan}
-          min={loan ? 1 : undefined}
-          className="w-32 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
+        Use of funds <span className="font-normal text-white/40">(optional)</span>
+        <textarea
+          name="use_of_funds"
+          rows={3}
+          placeholder="How you plan to use the money"
+          className="w-full rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
         />
       </label>
-      {loan && (
-        <>
-          <label className="flex flex-col gap-1 text-xs font-medium text-white/70">
-            Interest rate
-            <input
-              name="interest_rate"
-              type="number"
-              placeholder="%"
-              required
-              min={0.01}
-              step={0.01}
-              className="w-28 rounded-lg border border-beedero-border bg-black px-2.5 py-1.5 text-sm text-beedero-white outline-none focus:border-beedero-black focus:ring-2 focus:ring-beedero-yellow/60"
-            />
-          </label>
-          <label className="flex items-center gap-2 pb-1.5 text-sm font-medium text-white/80">
-            <input
-              type="checkbox"
-              name="interest_negotiable"
-              className="size-4 rounded border-beedero-border"
-            />
-            Negotiable
-          </label>
-        </>
-      )}
-      <button className="rounded-xl bg-beedero-yellow px-4 py-2 text-sm font-bold text-beedero-black hover:bg-beedero-black hover:text-beedero-white">
-        Open round
-      </button>
     </form>
   );
 }
@@ -1374,7 +1397,8 @@ function FundraisingTab({
   roundHistory: FundraiseRound[];
   canEdit?: boolean;
 }) {
-  // A startup raises pre-seed or a loan, without a valuation (backend orgs/kinds.py).
+  // A startup raises pre-seed, a SAFE or a loan, with the ask and a valuation
+  // except on a loan (backend orgs/kinds.py).
   const startup = kind === "startup";
   const roundOpen = isFundraising || openToLoan;
   const openRound = roundHistory.find((round) => round.is_open);
@@ -1397,11 +1421,23 @@ function FundraisingTab({
                 {formatInterestRate(openRound.interest_rate, openRound.interest_negotiable)}
               </p>
             )}
+            {openRound && openRound.stage !== "loan" && (
+              <p className="mt-1 text-xs text-white/55">
+                Ask {formatCurrency(openRound.ask_amount)} ·{" "}
+                {openRound.stage === "safe" ? "valuation cap" : "valuation"}{" "}
+                {formatCurrency(openRound.valuation)}
+              </p>
+            )}
+            {openRound?.use_of_funds && (
+              <p className="mt-1 text-xs text-white/55">Use of funds: {openRound.use_of_funds}</p>
+            )}
             {startup && (
               <p className="mt-1 text-xs text-white/55">
-                Startups raise pre-seed or a loan, with the ask. A loan also needs an interest rate
-                and whether that rate is negotiable. A valuation, Seed and Series A rounds, and
-                investments recorded on your page open once you&apos;re a company.
+                Startups raise pre-seed, a SAFE or a loan. Each round needs the ask and, except for
+                a loan, a valuation. A SAFE uses that valuation as its cap. Use of funds is
+                optional. A loan also needs an interest rate and whether that rate is negotiable.
+                Seed and Series A rounds, and investments recorded on your page, open once
+                you&apos;re a company.
               </p>
             )}
           </div>
@@ -1436,13 +1472,14 @@ function FundraisingTab({
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto">
-            <table className="w-full min-w-[560px] text-left text-sm">
+            <table className="w-full min-w-[680px] text-left text-sm">
               <thead>
                 <tr className="border-b border-beedero-border text-xs font-medium uppercase tracking-wide text-white/55">
                   <th className="py-2 pr-4">Stage</th>
                   <th className="py-2 pr-4">Opened</th>
                   <th className="py-2 pr-4">Closed</th>
                   <th className="py-2 pr-4">Ask</th>
+                  <th className="py-2 pr-4">Valuation</th>
                   <th className="py-2 pr-4">Interest</th>
                   <th className="py-2 pr-4">Raised</th>
                 </tr>
@@ -1457,10 +1494,16 @@ function FundraisingTab({
                           Open
                         </span>
                       )}
+                      {round.use_of_funds && (
+                        <p className="mt-1 max-w-xs text-xs text-white/45">{round.use_of_funds}</p>
+                      )}
                     </td>
                     <td className="py-2 pr-4">{formatDate(round.opened_at)}</td>
                     <td className="py-2 pr-4">{formatDate(round.closed_at)}</td>
                     <td className="py-2 pr-4">{formatCurrency(round.ask_amount)}</td>
+                    <td className="py-2 pr-4">
+                      {round.stage === "loan" ? "—" : formatCurrency(round.valuation)}
+                    </td>
                     <td className="py-2 pr-4">
                       {round.stage === "loan"
                         ? formatInterestRate(round.interest_rate, round.interest_negotiable)

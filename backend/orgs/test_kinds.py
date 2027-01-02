@@ -284,19 +284,19 @@ def test_a_role_posted_before_a_change_of_kind_can_still_be_edited(owner):
 
 
 @pytest.mark.django_db
-def test_a_startup_raises_pre_seed_without_a_valuation(api, owner):
+def test_a_startup_raises_pre_seed_with_an_ask_and_a_valuation(api, owner):
     org = make_org(owner, "startup")
     grant_plan(org)  # opening a round needs a plan (billing/access.py)
     api.force_authenticate(owner)
     response = api.post(
         f"/api/orgs/{org.slug}/rounds/",
-        {"stage": "seed", "ask_amount": 100},
+        {"stage": "seed", "ask_amount": 100, "valuation": 1000},
         format="json",
     )
     assert response.status_code == 400 and "stage" in response.json()
     response = api.post(
         f"/api/orgs/{org.slug}/rounds/",
-        {"stage": "pre_seed", "ask_amount": 100, "valuation": 1000},
+        {"stage": "pre_seed", "ask_amount": 100},
         format="json",
     )
     assert response.status_code == 400 and "valuation" in response.json()
@@ -309,16 +309,53 @@ def test_a_startup_raises_pre_seed_without_a_valuation(api, owner):
     api.post(f"/api/orgs/{org.slug}/rounds/close/", {}, format="json")
     response = api.post(
         f"/api/orgs/{org.slug}/rounds/",
-        {"stage": "pre_seed", "ask_amount": 100},
+        {
+            "stage": "pre_seed",
+            "ask_amount": 100,
+            "valuation": 1000,
+            "use_of_funds": "  Hiring and product  ",
+        },
         format="json",
     )
     assert response.status_code == 201
+    assert response.data["valuation"] == 1000
+    assert response.data["use_of_funds"] == "Hiring and product"
     open_kinds = set(
         OrgSection.objects.filter(
             org=org, kind__in=FUNDRAISE_KINDS, archived_at__isnull=True
         ).values_list("kind", flat=True)
     )
-    assert open_kinds == {SectionKind.ASK, SectionKind.USE_OF_FUNDS}
+    assert open_kinds == {SectionKind.VALUATION, SectionKind.ASK, SectionKind.USE_OF_FUNDS}
+
+
+@pytest.mark.django_db
+def test_a_startup_can_open_a_safe_round(api, owner):
+    org = make_org(owner, "startup")
+    grant_plan(org)
+    api.force_authenticate(owner)
+    missing = api.post(
+        f"/api/orgs/{org.slug}/rounds/",
+        {"stage": "safe", "ask_amount": 500000},
+        format="json",
+    )
+    assert missing.status_code == 400 and "valuation" in missing.json()
+    response = api.post(
+        f"/api/orgs/{org.slug}/rounds/",
+        {
+            "stage": "safe",
+            "ask_amount": 500000,
+            "valuation": 6700000,
+            "use_of_funds": "Product and first hires",
+        },
+        format="json",
+    )
+    assert response.status_code == 201
+    assert response.data["stage"] == "safe"
+    assert response.data["ask_amount"] == 500000
+    assert response.data["valuation"] == 6700000
+    org.refresh_from_db()
+    assert org.is_fundraising is True
+    assert org.open_to_loan is False
 
 
 @pytest.mark.django_db
@@ -330,7 +367,7 @@ def test_a_round_opened_as_a_startup_gains_the_company_sections(
     api.force_authenticate(owner)
     api.post(
         f"/api/orgs/{org.slug}/rounds/",
-        {"stage": "pre_seed", "ask_amount": 100},
+        {"stage": "pre_seed", "ask_amount": 100, "valuation": 1000},
         format="json",
     )
     org.refresh_from_db()

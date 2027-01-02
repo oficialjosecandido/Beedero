@@ -145,6 +145,50 @@ def test_nobody_deletes_themselves_or_staff(as_admin, admin, staff, ana):
 
 
 @pytest.mark.django_db
+def test_deleting_a_user_clears_legacy_refresh_tokens(as_admin, ana):
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS token_blacklist_outstandingtoken (
+                id bigserial PRIMARY KEY,
+                token text NOT NULL,
+                created_at timestamptz NULL,
+                expires_at timestamptz NOT NULL,
+                user_id bigint NULL REFERENCES accounts_user(id),
+                jti varchar(255) NOT NULL UNIQUE
+            )
+            """
+        )
+        cursor.execute(
+            """
+            CREATE TABLE IF NOT EXISTS token_blacklist_blacklistedtoken (
+                id bigserial PRIMARY KEY,
+                blacklisted_at timestamptz NOT NULL,
+                token_id bigint NOT NULL UNIQUE REFERENCES token_blacklist_outstandingtoken(id)
+            )
+            """
+        )
+        cursor.execute(
+            """
+            INSERT INTO token_blacklist_outstandingtoken (token, expires_at, user_id, jti)
+            VALUES ('legacy', NOW() + interval '1 day', %s, 'legacy-jti')
+            """,
+            [ana.id],
+        )
+
+    response = as_admin.post(
+        f"/api/nexus/users/{ana.id}/delete/", {"reason": "Leftover session"}, format="json"
+    )
+    assert response.status_code == 200
+    assert not User.objects.filter(pk=ana.id).exists()
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT COUNT(*) FROM token_blacklist_outstandingtoken WHERE user_id = %s", [ana.id])
+        assert cursor.fetchone()[0] == 0
+
+
+@pytest.mark.django_db
 def test_reactivating_brings_them_back(as_admin, ana):
     as_admin.post(f"/api/nexus/users/{ana.id}/suspend/", {"reason": "Scam"}, format="json")
     as_admin.post(f"/api/nexus/users/{ana.id}/reactivate/", {"reason": "Appeal accepted"}, format="json")
@@ -233,3 +277,30 @@ def test_a_stripe_subscription_is_changed_in_stripe(as_admin, lumen):
 @pytest.mark.django_db
 def test_staff_cannot_change_organisations(as_staff, lumen):
     assert as_staff.post("/api/nexus/orgs/lumen/comp/", {"value": True, "reason": "x"}).status_code == 403
+
+
+@pytest.mark.django_db
+def test_deleting_an_organisation_removes_it_and_its_content(as_admin, lumen, ana):
+    response = as_admin.post(
+        "/api/nexus/orgs/lumen/delete/", {"reason": "Test organisation"}, format="json"
+    )
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True, "slug": "lumen", "name": "Lumen Credit"}
+    assert not Organization.objects.filter(slug="lumen").exists()
+    assert User.objects.filter(pk=ana.id).exists()
+    action = NexusAction.objects.get(action="org.deleted")
+    assert (action.target_id, action.reason, action.target_label) == (
+        "lumen",
+        "Test organisation",
+        "Lumen Credit",
+    )
+
+
+@pytest.mark.django_db
+def test_deleting_a_sole_owner_also_removes_their_organisation(as_admin, lumen, ana):
+    response = as_admin.post(
+        f"/api/nexus/users/{ana.id}/delete/", {"reason": "Spam signup"}, format="json"
+    )
+    assert response.status_code == 200
+    assert not User.objects.filter(pk=ana.id).exists()
+    assert not Organization.objects.filter(pk=lumen.id).exists()

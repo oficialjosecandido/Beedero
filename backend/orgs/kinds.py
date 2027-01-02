@@ -9,10 +9,10 @@ for both.
   ladder      startups have seven rungs: there is no registry to check, and
               Beedero's own confirmation is done by hand in the Nexus
               (orgs/ladder.py)
-  tools       co-founder roles are for startups; stock options, rounds past
-              pre-seed (valuation, financials, data room, cap table) and
-              recorded investments need a company. A loan is a round stage
-              for both kinds.
+  tools       co-founder roles are for startups; stock options, Seed and
+              Series A rounds (financials, data room, cap table) and
+              recorded investments need a company. A SAFE and a loan are
+              round stages for both kinds.
   changing    a startup becomes a company when its registry check is approved
               (credibility/services.py) or when an admin changes it in the
               Nexus. The team can't switch back on its own.
@@ -36,8 +36,8 @@ COMPANY = Organization.Kind.COMPANY
 STARTUP_ONLY_ENGAGEMENTS = frozenset({"cofounder"})
 COMPANY_ONLY_COMPENSATION = frozenset({"stock_options"})
 
-STARTUP_ROUND_STAGES = frozenset({"pre_seed", "loan"})
-STARTUP_FUNDRAISE_KINDS = [SectionKind.ASK, SectionKind.USE_OF_FUNDS]
+STARTUP_ROUND_STAGES = frozenset({"pre_seed", "safe", "loan"})
+STARTUP_FUNDRAISE_KINDS = [SectionKind.VALUATION, SectionKind.ASK, SectionKind.USE_OF_FUNDS]
 
 COFOUNDER_FOR_STARTUPS = (
     "Co-founder roles are for startups. Companies can post every other kind of role."
@@ -46,12 +46,13 @@ STOCK_OPTIONS_FOR_COMPANIES = (
     "Stock options need a company. A startup can offer equity instead."
 )
 ROUND_STAGE_FOR_STARTUPS = (
-    "Startups raise pre-seed or a loan. Seed and Series A rounds open once you're a company."
-)
-VALUATION_FOR_COMPANIES = (
-    "A valuation needs a company. Add it once you're incorporated."
+    "Startups raise pre-seed, a SAFE or a loan. Seed and Series A rounds open once you're a company."
 )
 VALUATION_FOR_LOANS = "A loan has no valuation."
+STARTUP_ROUND_NEEDS_ASK = "A startup round needs an ask."
+STARTUP_ROUND_NEEDS_VALUATION = "A startup round needs a valuation."
+SAFE_NEEDS_ASK = "A SAFE needs an ask."
+SAFE_NEEDS_VALUATION = "A SAFE needs a valuation cap."
 INVESTMENTS_FOR_COMPANIES = "This startup isn't incorporated yet. Investments are recorded once it is a company."
 
 
@@ -78,6 +79,15 @@ def check_job(org, *, engagement_type=None, compensation_kinds=()) -> None:
 # ------------------------------------------------------------ fundraising
 
 
+def _positive_amount(value) -> bool:
+    if value in (None, ""):
+        return False
+    try:
+        return int(value) > 0
+    except (TypeError, ValueError):
+        return False
+
+
 def check_round(org, data: dict) -> None:
     errors = {}
     stage = data.get("stage")
@@ -85,8 +95,16 @@ def check_round(org, data: dict) -> None:
         errors["stage"] = [ROUND_STAGE_FOR_STARTUPS]
     if stage == "loan" and data.get("valuation") not in (None, ""):
         errors["valuation"] = [VALUATION_FOR_LOANS]
-    elif is_startup(org) and data.get("valuation") not in (None, ""):
-        errors["valuation"] = [VALUATION_FOR_COMPANIES]
+    elif is_startup(org) and stage != "loan":
+        if not _positive_amount(data.get("ask_amount")):
+            errors["ask_amount"] = [STARTUP_ROUND_NEEDS_ASK]
+        if not _positive_amount(data.get("valuation")):
+            errors["valuation"] = [STARTUP_ROUND_NEEDS_VALUATION]
+    elif stage == "safe":
+        if not _positive_amount(data.get("ask_amount")):
+            errors["ask_amount"] = [SAFE_NEEDS_ASK]
+        if not _positive_amount(data.get("valuation")):
+            errors["valuation"] = [SAFE_NEEDS_VALUATION]
     if errors:
         raise ValidationError(errors)
 
@@ -96,7 +114,7 @@ def fundraise_kinds(org) -> list:
 
 
 def open_fundraise_sections(org) -> None:
-    """The restricted sections of an open round — only the ask and the use of
+    """The restricted sections of an open round — valuation, ask and use of
     funds for a startup — each visible to verified investors."""
     for kind in fundraise_kinds(org):
         section, _ = OrgSection.objects.get_or_create(org=org, kind=kind)

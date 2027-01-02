@@ -83,7 +83,7 @@ export default async function UserPage({ params }: { params: Promise<{ id: strin
                 <ReasonAction
                   label="Delete"
                   title={`Delete ${user.name}`}
-                  description="Permanent. The account, profile, messages, connections and everything else tied to them are removed. Organisations they own are left behind without their membership. This cannot be undone."
+                  description="Permanent. The account, profile, messages, connections and everything else tied to them are removed. Organisations they alone own are deleted with them. This cannot be undone."
                   path={`${base}/delete/`}
                   confirmLabel="Delete forever"
                   tone="danger"

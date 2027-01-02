@@ -175,6 +175,19 @@ class FundraiseRoundSerializer(serializers.ModelSerializer):
                 )
             attrs["interest_rate"] = None
             attrs["interest_negotiable"] = False
+            if stage == FundraiseRound.Stage.SAFE:
+                errors = {}
+                ask = attrs.get("ask_amount")
+                valuation = attrs.get("valuation")
+                if ask in (None, "") or ask <= 0:
+                    errors["ask_amount"] = ["A SAFE needs an ask."]
+                if valuation in (None, "") or valuation <= 0:
+                    errors["valuation"] = ["A SAFE needs a valuation cap."]
+                if errors:
+                    raise serializers.ValidationError(errors)
+        use_of_funds = attrs.get("use_of_funds")
+        if isinstance(use_of_funds, str):
+            attrs["use_of_funds"] = use_of_funds.strip()
         return attrs
 
 

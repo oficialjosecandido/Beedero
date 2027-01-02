@@ -15,6 +15,7 @@ from rest_framework.views import APIView
 
 import sentry_sdk
 
+from accounts.deletion import delete_account
 from accounts.ladder import verification_ladder, with_unlock
 from accounts.models import InvestorProfile, User
 from affiliations.models import Affiliation
@@ -209,7 +210,8 @@ def suspend(user, actor, reason: str) -> None:
 
 
 def delete_user(user, actor, reason: str) -> dict:
-    """Hard-delete the account and everything Django cascades with it.
+    """Hard-delete the account, leftover auth rows, and organisations they
+    alone own.
 
     Recorded in the audit log first — the row keeps the email even after the
     user row is gone. Staff and the actor themselves are refused the same way
@@ -229,7 +231,7 @@ def delete_user(user, actor, reason: str) -> dict:
         label=email,
         reason=reason,
     )
-    user.delete()
+    delete_account(user)
     return {"deleted": True, "id": user_id, "email": email}
 
 

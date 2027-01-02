@@ -1,6 +1,5 @@
 from datetime import timedelta
 
-from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -13,12 +12,13 @@ from analytics.models import ActivityFeedImpression, PersonProfileView
 from billing.entitlements import has_entitlement
 from connections.models import Connection
 from orgs.models import Activity, Visibility
-from orgs.services import create_activity, delete_organization, sole_owner_orgs
+from orgs.services import create_activity
 from social.mentions import resolve_mentions
 from social.models import Reaction
 from social.services import reaction_counts_for
 
 from .badge import person_badge_embed_html
+from .deletion import delete_account
 from .handles import ensure_profile_handle
 from .models import InvestorProfile, SelfDeclaredExperience
 from .serializers import (
@@ -44,11 +44,7 @@ class MeView(APIView):
         One at a time through `delete_organization` rather than a queryset
         delete: each one's subscription has to be cancelled in Stripe before
         it goes, or a deleted company keeps paying."""
-        user = request.user
-        with transaction.atomic():
-            for org in list(sole_owner_orgs(user)):
-                delete_organization(org)
-            user.delete()
+        delete_account(request.user)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 

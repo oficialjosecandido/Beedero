@@ -91,6 +91,16 @@ export default async function OrgPage({ params }: { params: Promise<{ slug: stri
                   />
                 )}
                 <ReasonAction
+                  label="Delete"
+                  title={`Delete ${org.name}`}
+                  description="Permanent. The organisation, its posts, jobs, members, verifications and everything else tied to it are removed. Paid invoices stay as the record of money that changed hands. This cannot be undone."
+                  path={`${base}/delete/`}
+                  confirmLabel="Delete forever"
+                  tone="danger"
+                  done="Deleted."
+                  redirectTo="/beedero-nexus/orgs"
+                />
+                <ReasonAction
                   label={isComp ? "End complimentary plan" : "Make complimentary"}
                   title={isComp ? "End the complimentary plan" : "Give a complimentary plan"}
                   description={

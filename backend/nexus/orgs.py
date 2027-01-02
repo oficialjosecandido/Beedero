@@ -25,11 +25,12 @@ from jobs.models import JobPost
 from orgs.kinds import change_kind
 from orgs.ladder import listed_in_discover, org_verification_ladder, with_org_unlock
 from orgs.models import Activity, Organization, OrgMembership
+from orgs.services import delete_organization
 
 from . import audit
 from .access import IsNexusStaff, nexus_role, require
-from .common import file_url, iso, paginate, person, required_reason
 from .models import NexusAction
+from .common import file_url, iso, paginate, person, required_reason
 
 
 def _stripe(org_ref="pk"):
@@ -252,6 +253,19 @@ class OrgActionView(APIView):
             # Audited inside change_kind, which every path goes through.
             if not change_kind(org, str(request.data.get("value") or ""), reason=reason, actor=request.user):
                 raise ValidationError({"value": [f"{org.name} already is a {org.kind}."]})
+        elif action == "delete":
+            slug = org.slug
+            name = org.name
+            audit.record(
+                request.user,
+                NexusAction.Action.ORG_DELETED,
+                target_type="org",
+                target_id=slug,
+                label=name,
+                reason=reason,
+            )
+            delete_organization(org)
+            return Response({"deleted": True, "slug": slug, "name": name})
         else:
             return Response(status=404)
         org.refresh_from_db()

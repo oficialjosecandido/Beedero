@@ -973,7 +973,8 @@ class RoundOpenView(OrgLookupMixin, APIView):
 
         serializer = FundraiseRoundSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        # Startups raise pre-seed or a loan, without a valuation (orgs/kinds.py).
+        # Startups raise pre-seed, a SAFE or a loan, with the ask and a valuation
+        # (orgs/kinds.py). A loan has no valuation.
         check_round(org, request.data)
         round_ = serializer.save(org=org)
 

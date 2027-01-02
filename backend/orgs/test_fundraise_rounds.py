@@ -90,3 +90,27 @@ def test_cannot_open_a_second_round_while_one_is_open(api, org, owner):
 
     res = api.post(f"/api/orgs/{org.slug}/rounds/", {"stage": "series_a", "ask_amount": 500}, format="json")
     assert res.status_code == 400
+
+
+@pytest.mark.django_db
+def test_a_company_can_open_a_safe_with_optional_use_of_funds(api, org, owner):
+    api.force_authenticate(owner)
+    missing = api.post(
+        f"/api/orgs/{org.slug}/rounds/",
+        {"stage": "safe", "valuation": 8000000},
+        format="json",
+    )
+    assert missing.status_code == 400
+    assert "ask_amount" in missing.json()
+
+    res = api.post(
+        f"/api/orgs/{org.slug}/rounds/",
+        {"stage": "safe", "ask_amount": 1000000, "valuation": 8000000},
+        format="json",
+    )
+    assert res.status_code == 201
+    assert res.data["stage"] == "safe"
+    assert res.data["use_of_funds"] == ""
+    org.refresh_from_db()
+    assert org.is_fundraising is True
+    assert org.open_to_loan is False

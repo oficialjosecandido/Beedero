@@ -60,6 +60,7 @@ class FundraiseRoundAdmin(admin.ModelAdmin):
         "opened_at",
         "closed_at",
         "ask_amount",
+        "valuation",
         "interest_rate",
         "interest_negotiable",
         "raised_amount",
